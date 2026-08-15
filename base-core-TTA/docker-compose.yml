@@ -1,0 +1,59 @@
+# Explicit project name so this stack never collides with the legacy
+# docker-compose.legacy.yml stack, which shares this same directory (Compose
+# derives the project name from the directory by default, which caused it to
+# treat both files' "mongo" service as the same resource and delete one).
+name: airlink
+
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: airlink_mongo
+    ports:
+      - "127.0.0.1:27019:27017"
+    volumes:
+      - airlink_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - ./backend/.env
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/airlink
+      - CORS_ORIGIN=http://localhost:3000
+    ports:
+      - "4000:4000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked into the browser bundle at build time — the browser runs on
+        # the host, so it must use the host-published port.
+        NEXT_PUBLIC_API_URL: http://localhost:4000
+    env_file:
+      - ./frontend/.env
+    environment:
+      # Used only by code running on the SERVER inside this container
+      # (Server Components, route handlers) — see apis/client.ts for why
+      # this can't just be NEXT_PUBLIC_API_URL again.
+      - API_URL=http://backend:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  airlink_mongo_data:
