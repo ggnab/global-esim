@@ -141,3 +141,295 @@ h4 {
 .al-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ── Chuyển động ───────────────────────────────────────────── */
+
+/* Token dùng chung để mọi animation cùng một nhịp thay vì mỗi chỗ một con số. */
+:root {
+  --al-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --al-ease-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --al-dur-slow: 620ms;
+}
+
+@keyframes al-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* `both` giữ khung hình đầu trong lúc chờ delay, nếu không phần tử sẽ loé ở
+   trạng thái cuối rồi mới nhảy về đầu. */
+.al-fade-up {
+  animation: al-fade-up var(--al-dur-slow) var(--al-ease-out) both;
+}
+
+/* Ánh sáng nhẹ quanh icon ở khối lợi ích.
+   Vầng sáng là element riêng nằm DƯỚI icon, không phải box-shadow: đổi giá trị
+   box-shadow mỗi khung hình là repaint, còn ở đây chỉ animate opacity/transform
+   nên chạy trên compositor. blur() đặt cố định, không nằm trong keyframe. */
+.al-icon-aura {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.5) 0%, rgba(34, 211, 238, 0) 70%);
+  filter: blur(6px);
+  pointer-events: none;
+  animation: al-icon-breathe 5s var(--al-ease-soft) infinite;
+}
+
+@keyframes al-icon-breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Luminance tĩnh ngay trên nét icon, để nó sáng cả ở khung hình chìm nhất */
+.al-icon-lit {
+  position: relative;
+  filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.55));
+}
+
+/* Mũi tên gợi ý còn nội dung phía dưới — cần khi hero chiếm trọn màn hình */
+@keyframes al-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+.al-nudge {
+  animation: al-nudge 1.8s var(--al-ease-soft) infinite;
+}
+
+/* ── Quả địa cầu ở hero ────────────────────────────────────────
+   Dựng quanh ảnh public/globe.png. Ảnh là quả cầu ĐÃ render sẵn (không phải
+   bản đồ phẳng) nên không xoay được — chuyển động đến từ quầng sáng, vệt loé,
+   vành quỹ đạo và các điểm phủ sóng. Tất cả chỉ đụng transform/opacity. */
+
+.al-globe {
+  perspective: 900px;
+  animation: al-globe-enter 900ms var(--al-ease-out) both;
+}
+
+@keyframes al-globe-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.al-globe-glow {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.34) 0%, rgba(99, 102, 241, 0.17) 44%, transparent 68%);
+  animation: al-glow-pulse 7s var(--al-ease-soft) infinite;
+}
+
+@keyframes al-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+/* Tách khỏi .al-globe để transform bồng bềnh không đè lên transform vào màn */
+.al-globe-body {
+  position: absolute;
+  inset: 0;
+  animation: al-globe-float 8s var(--al-ease-soft) infinite;
+}
+
+@keyframes al-globe-float {
+  0%,
+  100% {
+    transform: translateY(-7px);
+  }
+  50% {
+    transform: translateY(7px);
+  }
+}
+
+/* Khung vuông + object-top: ảnh gốc 250x288, phần dưới là bóng đổ xám ĐỤC.
+   Trên nền hero tối bóng đó thành vệt sáng bẩn, nên cắt bỏ ngay tại đây thay
+   vì sửa file ảnh. 250/288 => khung vuông giữ đúng trọn hình tròn. */
+.al-globe-disc {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+/* Vệt loé quét ngang, gợi cảm giác bề mặt đang xoay mà không phải xoay ảnh
+   (xoay ảnh render sẵn thì nguồn sáng xoay theo, nhìn ra ngay là sai). */
+.al-globe-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.al-globe-sheen::before {
+  content: "";
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -55%;
+  width: 42%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: al-sheen 6s var(--al-ease-soft) infinite;
+}
+
+@keyframes al-sheen {
+  0% {
+    transform: translateX(0) skewX(-14deg);
+    opacity: 0;
+  }
+  14%,
+  52% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateX(400%) skewX(-14deg);
+    opacity: 0;
+  }
+}
+
+/* Viền sáng lạnh kéo ảnh xanh lá về đúng bảng màu indigo/cyan của hero */
+.al-globe-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 34px 8px rgba(6, 182, 212, 0.2),
+    0 0 0 1px rgba(103, 232, 249, 0.16),
+    0 30px 90px rgba(6, 182, 212, 0.26);
+}
+
+/* Điểm phủ sóng — nằm trong .al-globe-disc nên vòng lan bị cắt gọn ở rìa cầu */
+.al-globe-ping {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 3px rgba(103, 232, 249, 0.9);
+}
+
+.al-globe-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  animation: al-ping 2.8s var(--al-ease-out) infinite;
+  animation-delay: var(--al-ping-delay, 0s);
+}
+
+@keyframes al-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  70%,
+  100% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+.al-globe-orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(103, 232, 249, 0.24);
+  transform-style: preserve-3d;
+}
+
+.al-globe-orbit::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--color-aqua-2);
+  box-shadow: 0 0 12px 3px rgba(34, 211, 238, 0.75);
+}
+
+.al-globe-orbit--a {
+  inset: -9%;
+  animation: al-orbit-a 16s linear infinite;
+}
+
+.al-globe-orbit--b {
+  inset: -3%;
+  border-color: rgba(165, 180, 252, 0.22);
+  animation: al-orbit-b 24s linear infinite;
+}
+
+@keyframes al-orbit-a {
+  from {
+    transform: rotateX(74deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(74deg) rotateZ(360deg);
+  }
+}
+
+/* Ngược chiều và nghiêng khác để hai vành không trùng nhịp */
+@keyframes al-orbit-b {
+  from {
+    transform: rotateX(66deg) rotateY(28deg) rotateZ(360deg);
+  }
+  to {
+    transform: rotateX(66deg) rotateY(28deg) rotateZ(0deg);
+  }
+}
+
+/* ── Tôn trọng prefers-reduced-motion ──────────────────────────
+   Chuyển động không kiểm soát gây chóng mặt thật với người rối loạn tiền
+   đình. Rút gọn mọi transition/animation về gần như tức thì, nhưng giữ lại
+   spinner (chậm hơn) vì nó là phản hồi trạng thái đang tải, không phải
+   trang trí. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation: spin 1.6s linear infinite !important;
+  }
+}
