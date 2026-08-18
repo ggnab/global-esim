@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Eye, EyeOff, ShieldCheck, Smartphone, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck, Smartphone, Zap } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,7 +98,14 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section className="flex items-center justify-center bg-canvas px-6 py-12">
+      {/* pt-20 ở mobile: chừa chỗ cho nút "Trang chủ" tuyệt đối, không cho nó đè lên logo bên dưới. */}
+      <section className="relative flex items-center justify-center bg-canvas px-6 pb-12 pt-20 lg:py-12">
+        <Button asChild variant="outline" size="sm" className="absolute left-5 top-5">
+          <Link href="/">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Trang chủ
+          </Link>
+        </Button>
+
         <div className="w-full max-w-[420px]">
           <Link href="/" className="mb-8 inline-block lg:hidden">
             <Logo />

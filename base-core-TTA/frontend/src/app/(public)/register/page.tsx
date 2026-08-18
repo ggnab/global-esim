@@ -19,8 +19,8 @@ const HIGHLIGHTS = [
   },
   {
     icon: Wallet,
-    title: "Thanh toán linh hoạt",
-    desc: "Chuyển khoản ngân hàng hoặc thanh toán khi nhận (COD).",
+    title: "Thanh toán trực tuyến",
+    desc: "Chuyển khoản ngân hàng, xác nhận nhanh và có lịch sử đơn rõ ràng.",
   },
   {
     icon: Gift,

@@ -18,7 +18,7 @@ type CartValue = {
   items: CartItem[];
   count: number;
   totalVnd: number;
-  addItem: (plan: SimPlan) => void;
+  addItem: (plan: SimPlan, options?: { openDrawer?: boolean }) => void;
   updateQuantity: (simPlanId: string, quantity: number) => void;
   removeItem: (simPlanId: string) => void;
   clear: () => void;
@@ -53,7 +53,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items]);
 
   const value = useMemo<CartValue>(() => {
-    const addItem = (plan: SimPlan) => {
+    // openDrawer: "Mua ngay" bật ngăn kéo để đi thẳng tới thanh toán; "Thêm vào
+    // giỏ hàng" thì không, khách còn đang chọn tiếp. Mặc định true để mọi nơi
+    // gọi cũ giữ nguyên hành vi.
+    const addItem = (plan: SimPlan, { openDrawer = true }: { openDrawer?: boolean } = {}) => {
       setItems((prev) => {
         const existing = prev.find((i) => i.simPlanId === plan.id);
         if (existing) {
@@ -73,7 +76,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           },
         ];
       });
-      setIsOpen(true);
+      if (openDrawer) setIsOpen(true);
     };
 
     const updateQuantity = (simPlanId: string, quantity: number) => {

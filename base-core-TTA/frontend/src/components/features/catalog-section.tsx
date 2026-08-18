@@ -21,6 +21,9 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { HeroGlobe } from "@/components/features/hero-globe";
+import { CatalogFilters } from "@/components/features/catalog-filters";
+import { CatalogCart } from "@/components/features/catalog-cart";
+import { BackToTop } from "@/components/features/back-to-top";
 import { scrollToId } from "@/lib/scroll";
 import { useCart } from "@/contexts/cart-context";
 import { useCatalogPlans } from "@/hooks/use-catalog-plans";
@@ -154,8 +157,8 @@ export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
                 </label>
                 <select
                   id="hero-data"
-                  value={catalog.data}
-                  onChange={(e) => catalog.setData(e.target.value)}
+                  value={catalog.dataMax}
+                  onChange={(e) => catalog.setDataMax(e.target.value)}
                   className="mt-1 w-full appearance-none bg-transparent pr-5 text-[15px] font-semibold text-ink outline-none"
                 >
                   {DATA_OPTIONS.map((o) => (
@@ -249,6 +252,10 @@ export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
             ))}
           </div>
 
+          <div className="mt-4">
+            <CatalogFilters catalog={catalog} />
+          </div>
+
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
             <p className="al-tabular font-semibold text-slate-mute">
               Hiển thị {catalog.filteredPlans.length} gói cước eSIM quốc tế
@@ -277,7 +284,8 @@ export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
                       key={item.id}
                       item={item}
                       onSelect={() => setSelectedId(item.id)}
-                      onAdd={() => cart.addItem(item)}
+                      onBuyNow={() => cart.addItem(item)}
+                      onAddToCart={() => cart.addItem(item, { openDrawer: false })}
                     />
                   ))}
                 </div>
@@ -301,6 +309,9 @@ export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
             )}
           </div>
         </div>
+
+        <CatalogCart />
+        <BackToTop />
       </section>
 
       {/* C. Section "Đơn giản 3 bước" */}
@@ -352,10 +363,7 @@ export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
                     {selected.reviewsCount > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="flex items-center gap-1">
-                          <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" aria-hidden="true" />
-                          {selected.rating} ({selected.reviewsCount})
-                        </span>
+                        <span>{selected.reviewsCount} đã mua</span>
                       </>
                     )}
                   </p>
@@ -389,8 +397,8 @@ export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
                     { label: "Thời hạn", value: `${selected.validityDays} ngày` },
                     { label: "Nhà mạng", value: selected.carriers.length > 0 ? selected.carriers.join(", ") : "—" },
                     {
-                      label: "Đánh giá",
-                      value: selected.reviewsCount > 0 ? `${selected.rating} ★ (${selected.reviewsCount})` : "Chưa có đánh giá",
+                      label: "Đã mua",
+                      value: selected.reviewsCount > 0 ? `${selected.reviewsCount} lượt` : "Mới lên kệ",
                     },
                   ].map((row) => (
                     <div key={row.label} className="flex justify-between border-b border-line-2 py-2.5">
@@ -460,7 +468,17 @@ export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
   );
 }
 
-function PlanCard({ item, onSelect, onAdd }: { item: SimPlan; onSelect: () => void; onAdd: () => void }) {
+function PlanCard({
+  item,
+  onSelect,
+  onBuyNow,
+  onAddToCart,
+}: {
+  item: SimPlan;
+  onSelect: () => void;
+  onBuyNow: () => void;
+  onAddToCart: () => void;
+}) {
   return (
     <div
       // tabIndex -1: không nằm trong luồng Tab bình thường, chỉ để nhận focus
@@ -511,42 +529,47 @@ function PlanCard({ item, onSelect, onAdd }: { item: SimPlan; onSelect: () => vo
             <dt className="text-[12px] font-semibold text-slate-mute">Thời hạn sử dụng:</dt>
             <dd className="al-tabular text-[12px] font-bold text-ink">{item.validityDays} ngày</dd>
           </div>
-          {item.carriers.length > 0 && (
-            <div className="flex items-start justify-between gap-3">
-              <dt className="shrink-0 text-[12px] font-semibold text-slate-mute">Tốc độ &amp; Nhà mạng:</dt>
-              <dd className="flex min-w-0 items-start gap-1 text-right text-[12px] font-semibold text-brand">
-                <Zap className="mt-[3px] h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>
-                  {item.carriers.join(", ")}
-                  {item.networkSpeed ? ` (${item.networkSpeed})` : ""}
-                </span>
-              </dd>
-            </div>
-          )}
         </dl>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-line-2 bg-canvas/70 p-5">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-baseline gap-1.5">
-            <span className="al-tabular text-[19px] font-extrabold text-ink">{toVnd(item.priceVnd)}</span>
-            {item.originalPriceVnd > item.priceVnd && (
-              <span className="al-tabular text-[12px] text-slate-mute line-through">{toVnd(item.originalPriceVnd)}</span>
-            )}
-          </p>
-          {item.reviewsCount > 0 && (
-            <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-[#b45309]">
-              <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-              {item.rating}
-              <span className="font-normal text-slate-mute">({item.reviewsCount} đã mua)</span>
+      <div className="space-y-2 border-t border-line-2 bg-canvas/70 px-5 pb-4 pt-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-baseline gap-1.5">
+              <span className="al-tabular text-[19px] font-extrabold text-ink">{toVnd(item.priceVnd)}</span>
+              {item.originalPriceVnd > item.priceVnd && (
+                <span className="al-tabular text-[12px] text-slate-mute line-through">
+                  {toVnd(item.originalPriceVnd)}
+                </span>
+              )}
             </p>
-          )}
+            {item.reviewsCount > 0 && (
+              <p className="mt-0.5 text-[11px] text-slate-mute">{item.reviewsCount} đã mua</p>
+            )}
+          </div>
+
+          {/* z-10 để nổi trên lớp phủ stretched link của tiêu đề */}
+          <Button type="button" size="sm" className="relative z-10 shrink-0" onClick={onBuyNow}>
+            <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" /> Mua ngay
+          </Button>
         </div>
 
-        {/* z-10 để nổi trên lớp phủ stretched link của tiêu đề */}
-        <Button type="button" size="sm" className="relative z-10 shrink-0" onClick={onAdd}>
-          <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" /> Mua ngay
-        </Button>
+        {/* Nhẹ và hẹp có chủ đích: nút này là hành động phụ, để nguyên một
+            thanh đặc chiếm hết bề ngang sẽ tranh mất sự chú ý của "Mua ngay"
+            và làm thẻ cao thêm vô ích. aria-label ghi đủ tên gói vì nhãn
+            "Thêm vào giỏ" lặp lại y hệt trên cả 8 thẻ. */}
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Thêm ${item.title} vào giỏ hàng`}
+            className="relative z-10 h-[30px] gap-1.5 px-2.5 text-[12px] hover:bg-transparent hover:text-brand"
+            onClick={onAddToCart}
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Thêm vào giỏ
+          </Button>
+        </div>
       </div>
     </div>
   );

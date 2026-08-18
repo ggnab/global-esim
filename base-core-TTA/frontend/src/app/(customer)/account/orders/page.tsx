@@ -21,7 +21,9 @@ const STATUS_BADGE_VARIANT: Record<OrderStatus, "warning" | "success" | "danger"
   cancelled: "danger",
 };
 
-const PAYMENT_LABEL: Record<string, string> = { bank_transfer: "Chuyển khoản", cod: "COD" };
+// Giữ nhãn "cod" dù hệ thống đã bỏ hình thức này: đơn đặt trước lúc gỡ vẫn
+// mang giá trị đó, xoá nhãn đi thì bảng đơn hiện ra chuỗi thô "cod".
+const PAYMENT_LABEL: Record<string, string> = { bank_transfer: "Chuyển khoản", cod: "COD (đã ngừng)" };
 
 type StatusFilter = "ALL" | OrderStatus;
 
@@ -179,7 +181,7 @@ export default function OrdersPage() {
             </div>
 
             {order.status === "pending_payment" && (
-              <div className="flex items-center gap-2 border-t border-line-2 px-5 py-4">
+              <div className="al-scroll flex items-center gap-2 overflow-x-auto border-t border-line-2 px-5 py-4">
                 {PROGRESS_STEPS.map((step, index) => {
                   const state = index === 0 ? "done" : index === 1 ? "current" : "upcoming";
                   return (

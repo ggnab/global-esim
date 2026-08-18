@@ -9,7 +9,7 @@ const createOrderSchema = z.object({
       }),
     )
     .min(1),
-  paymentMethod: z.enum(["bank_transfer", "cod"]),
+  paymentMethod: z.enum(["bank_transfer"]),
 });
 
 const orderIdParamsSchema = z.object({ orderId: z.string().trim().min(1) });

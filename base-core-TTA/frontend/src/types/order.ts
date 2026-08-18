@@ -1,5 +1,5 @@
 export type OrderStatus = "pending_payment" | "paid" | "cancelled";
-export type PaymentMethod = "bank_transfer" | "cod";
+export type PaymentMethod = "bank_transfer";
 
 export type OrderItem = {
   simPlanId: string;

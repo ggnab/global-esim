@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, Minus, Plus, Trash2, ShoppingBag, Lock, ArrowRight, Check } from "lucide-react";
+import { X, Minus, Plus, Trash2, ShoppingBag, Lock, ArrowRight, Check, Landmark } from "lucide-react";
 import { useCart } from "@/contexts/cart-context";
 import { useSession } from "@/contexts/session-context";
 import { ordersApi } from "@/apis/orders.api";
@@ -10,16 +10,14 @@ import { toVnd } from "@/lib/format";
 import { Badge, Button, Spinner } from "@/components/ui";
 import type { PaymentMethod } from "@/types/order";
 
-const PAYMENT_OPTIONS: { id: PaymentMethod; label: string; icon: string }[] = [
-  { id: "bank_transfer", label: "Chuyển khoản ngân hàng", icon: "🏦" },
-  { id: "cod", label: "Thanh toán khi nhận (COD)", icon: "💵" },
-];
+/** Chỉ chấp nhận giao dịch online. Là hằng số chứ không phải state vì không
+ *  còn gì để chọn — có thêm phương thức mới thì dựng lại bộ chọn ở đây. */
+const PAYMENT_METHOD: PaymentMethod = "bank_transfer";
 
 export function CartDrawer() {
   const cart = useCart();
   const session = useSession();
   const router = useRouter();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("bank_transfer");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -37,7 +35,7 @@ export function CartDrawer() {
     try {
       await ordersApi.create({
         items: cart.items.map((i) => ({ simPlanId: i.simPlanId, quantity: i.quantity })),
-        paymentMethod,
+        paymentMethod: PAYMENT_METHOD,
       });
       cart.clear();
       setSuccess(true);
@@ -157,24 +155,20 @@ export function CartDrawer() {
                   </div>
                 ))}
 
+                {/* Một phương thức duy nhất nên hiển thị dạng thông tin, không
+                    phải nút bấm: một nút luôn ở trạng thái đã chọn là điều
+                    khiển chết, người dùng bấm mà không có gì xảy ra. */}
                 <div className="space-y-2 pt-2">
-                  <label className="block text-[13px] font-semibold text-ink">Phương thức thanh toán</label>
-                  <div className="flex gap-2">
-                    {PAYMENT_OPTIONS.map((pm) => (
-                      <button
-                        key={pm.id}
-                        type="button"
-                        onClick={() => setPaymentMethod(pm.id)}
-                        className={`flex h-[52px] flex-1 items-center gap-1.5 rounded-[12px] border-[1.5px] px-3 text-left transition-all ${
-                          paymentMethod === pm.id
-                            ? "border-brand-2 bg-[#f7f8ff] text-brand"
-                            : "border-line bg-surface text-slate-ink hover:bg-canvas"
-                        }`}
-                      >
-                        <span aria-hidden="true">{pm.icon}</span>
-                        <span className="truncate text-[12.5px] font-semibold">{pm.label}</span>
-                      </button>
-                    ))}
+                  <p className="text-[13px] font-semibold text-ink">Phương thức thanh toán</p>
+                  <div className="flex items-start gap-2.5 rounded-[12px] border-[1.5px] border-brand-2 bg-[#f7f8ff] px-3 py-3">
+                    <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-[12.5px] font-semibold text-brand">Chuyển khoản ngân hàng</p>
+                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-mute">
+                        Chỉ nhận giao dịch trực tuyến. eSIM được giao qua mã QR nên không có hình thức trả khi nhận
+                        hàng.
+                      </p>
+                    </div>
                   </div>
                 </div>
 

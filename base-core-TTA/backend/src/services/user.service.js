@@ -14,31 +14,6 @@ const updateProfile = async (userId, patch) => {
   return user.toJSON();
 };
 
-const addAddress = async (userId, address) => {
-  const user = await getById(userId);
-  if (address.isDefault) user.addresses.forEach((a) => (a.isDefault = false));
-  user.addresses.push(address);
-  await user.save();
-  return user.toJSON();
-};
-
-const updateAddress = async (userId, addressId, patch) => {
-  const user = await getById(userId);
-  const address = user.addresses.id(addressId);
-  if (!address) throw new AppError("Address not found", 404, "NOT_FOUND");
-  if (patch.isDefault) user.addresses.forEach((a) => (a.isDefault = false));
-  Object.assign(address, patch);
-  await user.save();
-  return user.toJSON();
-};
-
-const deleteAddress = async (userId, addressId) => {
-  const user = await getById(userId);
-  user.addresses.pull(addressId);
-  await user.save();
-  return user.toJSON();
-};
-
 const addFavorite = async (userId, productId) => {
   const user = await getById(userId);
   if (!user.favoriteProductIds.includes(productId)) user.favoriteProductIds.push(productId);
@@ -71,9 +46,6 @@ const deletePaymentMethod = async (userId, paymentMethodId) => {
 module.exports = {
   getById,
   updateProfile,
-  addAddress,
-  updateAddress,
-  deleteAddress,
   addFavorite,
   deleteFavorite,
   addPaymentMethod,

@@ -20,7 +20,10 @@ const orderSchema = new mongoose.Schema(
     userId: { type: String, required: true, index: true },
     items: { type: [orderItemSchema], validate: (v) => v.length > 0 },
     totalVnd: { type: Number, required: true, min: 0 },
-    paymentMethod: { type: String, enum: ["bank_transfer", "cod"], required: true },
+    // Chỉ còn thanh toán online. "cod" đã bị loại khỏi enum nên đơn cũ mang giá
+    // trị đó vẫn ĐỌC được, nhưng lưu lại sẽ bị Mongoose chặn — xem README nếu
+    // cần chuyển đổi dữ liệu cũ.
+    paymentMethod: { type: String, enum: ["bank_transfer"], required: true },
     status: { type: String, enum: ["pending_payment", "paid", "cancelled"], default: "pending_payment" },
     paidAt: Date,
     cancelledAt: Date,

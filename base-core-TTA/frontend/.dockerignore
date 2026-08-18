@@ -1,3 +1,7 @@
 node_modules
 .next
 .git
+# .env bị COPY . . nuốt vào build stage; loại ra để giá trị cấu hình chỉ đến từ
+# build arg, khỏi có hai nguồn sự thật im lặng ghi đè nhau.
+.env
+.env.*

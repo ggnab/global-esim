@@ -421,7 +421,7 @@ async function seed() {
         },
       ],
       totalVnd: plan.priceVnd,
-      paymentMethod: index % 2 === 0 ? "bank_transfer" : "cod",
+      paymentMethod: "bank_transfer",
       status: row.status,
       paidAt: row.status === "paid" ? createdAt : undefined,
       cancelledAt: row.status === "cancelled" ? daysAgo(Math.max(0, row.createdDaysAgo - 2)) : undefined,
