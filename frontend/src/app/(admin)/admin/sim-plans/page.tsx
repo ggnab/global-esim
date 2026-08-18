@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ChevronDown, Pencil, PlusCircle, ShieldCheck, Star, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, PlusCircle, Star, Trash2 } from "lucide-react";
 import { useSimPlans } from "@/hooks/use-sim-plans";
 import { slugify, parseGb, splitList } from "@/services/sim-plan.service";
 import { toVnd } from "@/lib/format";
@@ -130,11 +130,6 @@ export default function SimPlansPage() {
       <div>
         <h1 className="text-[25px] font-extrabold text-ink">Quản lý gói eSIM</h1>
         <p className="mt-1.5 text-sm text-slate-ink">Thêm hoặc xoá gói cước eSIM hiển thị trên cửa hàng.</p>
-      </div>
-
-      <div className="flex items-center gap-2.5 rounded-md border border-line-2 bg-[#eef0fe] px-4 py-3 text-[13px] text-brand">
-        <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-        Gói được lưu trong MongoDB thật — khách hàng thấy ngay trên trang chủ sau khi thêm.
       </div>
 
       <Card>

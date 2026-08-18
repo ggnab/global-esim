@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, LogIn, LogOut, Menu, ShieldCheck, ShoppingBag, User as UserIcon, Wifi, X } from "lucide-react";
+import { Bell, ChevronDown, LogIn, LogOut, Menu, ShieldCheck, User as UserIcon, Wifi, X } from "lucide-react";
 import { Logo } from "./logo";
-import { useCart } from "@/contexts/cart-context";
 import { useSession } from "@/contexts/session-context";
 import { isAdminUser } from "@/services/role.service";
 import { cn } from "@/lib/utils";
@@ -62,7 +61,6 @@ function NavLinks({ pathname, onDark }: { pathname: string; onDark: boolean }) {
  * các trang còn lại dùng nền trắng dính trên cùng.
  */
 export function Header({ onDark = false }: { onDark?: boolean }) {
-  const cart = useCart();
   const session = useSession();
   const pathname = usePathname() || "/";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -112,20 +110,6 @@ export function Header({ onDark = false }: { onDark?: boolean }) {
             className={cn("grid h-[38px] w-[38px] place-items-center rounded-[10px] border md:hidden", iconBtn)}
           >
             {mobileNavOpen ? <X className="h-[18px] w-[18px]" /> : <Menu className="h-[18px] w-[18px]" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={cart.open}
-            aria-label="Giỏ hàng eSIM"
-            className={cn("relative grid h-[38px] w-[38px] place-items-center rounded-[10px] border", iconBtn)}
-          >
-            <ShoppingBag className="h-[18px] w-[18px]" />
-            {cart.count > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-2 px-1 text-[10px] font-bold text-white">
-                {cart.count}
-              </span>
-            )}
           </button>
 
           {session.ready && session.user ? (

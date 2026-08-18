@@ -130,7 +130,6 @@ export default function PaymentMethodsPage() {
                   <option value="card">Thẻ</option>
                   <option value="bank">Chuyển khoản</option>
                   <option value="wallet">Ví điện tử</option>
-                  <option value="cod">Thanh toán khi nhận hàng</option>
                 </Select>
               </div>
               <div>

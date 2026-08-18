@@ -38,7 +38,9 @@ const STATUS_VARIANT: Record<OrderStatus, "warning" | "success" | "danger"> = {
   cancelled: "danger",
 };
 
-const PAYMENT_LABEL: Record<string, string> = { bank_transfer: "Chuyển khoản", cod: "COD" };
+// Giữ nhãn "cod" dù hệ thống đã bỏ hình thức này: đơn đặt trước lúc gỡ vẫn
+// mang giá trị đó, xoá nhãn đi thì bảng đơn hiện ra chuỗi thô "cod".
+const PAYMENT_LABEL: Record<string, string> = { bank_transfer: "Chuyển khoản", cod: "COD (đã ngừng)" };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleString("vi-VN");
 

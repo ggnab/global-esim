@@ -2,3 +2,7 @@ node_modules
 npm-debug.log
 .git
 test
+# .env không được nướng vào image — cấu hình đến từ env của compose/host.
+# Nướng vào thì JWT_SECRET nằm luôn trong layer, ai pull image cũng đọc được.
+.env
+.env.*

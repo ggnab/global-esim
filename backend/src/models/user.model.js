@@ -1,20 +1,5 @@
 const mongoose = require("mongoose");
 
-const addressSchema = new mongoose.Schema(
-  {
-    label: String,
-    name: { type: String, required: true },
-    phone: { type: String, required: true },
-    address: { type: String, required: true },
-    detailAddress: String,
-    city: { type: String, required: true },
-    district: { type: String, required: true },
-    ward: { type: String, required: true },
-    isDefault: { type: Boolean, default: false },
-  },
-  { timestamps: false },
-);
-
 const paymentMethodSchema = new mongoose.Schema(
   {
     type: { type: String, required: true },
@@ -38,7 +23,6 @@ const userSchema = new mongoose.Schema(
     tokenVersion: { type: Number, default: 0 },
     locale: { type: String, default: "vi" },
     timezone: String,
-    addresses: [addressSchema],
     favoriteProductIds: [String],
     paymentMethods: [paymentMethodSchema],
     resetOtpHash: String,

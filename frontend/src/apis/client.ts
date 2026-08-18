@@ -1,4 +1,11 @@
 import type { TokenStore } from "./token-store";
+import { demoRequest } from "@/mocks/demo-api";
+
+// DEMO_MODE — bản trưng bày giao diện trên Vercel, chạy không backend và
+// không database. Mọi lời gọi API được trả lời bằng dữ liệu tĩnh trong
+// src/mocks/. Xoá bản demo: bỏ import + hằng số này, bỏ khối trong
+// request(), xoá thư mục src/mocks/ và biến NEXT_PUBLIC_DEMO_MODE.
+const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
 
 // NEXT_PUBLIC_API_URL is inlined into the JS bundle at build time — for
 // EVERY bundle, server included, not just the browser one. That's correct
@@ -33,6 +40,8 @@ export function createApiClient({ tokenStore, refreshAccessToken, onUnauthorized
   let refreshInFlight: Promise<unknown> | null = null;
 
   async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+    if (DEMO_MODE) return demoRequest<T>(path, init);
+
     const headers = new Headers(init.headers);
     const token = tokenStore?.getAccessToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);

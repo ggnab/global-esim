@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Heart, LogOut, MapPin, Receipt, User as UserIcon, Wifi } from "lucide-react";
+import { ChevronDown, CreditCard, Heart, LogOut, Receipt, User as UserIcon, Wifi } from "lucide-react";
 import { Header } from "./header";
 import { Footer } from "./footer";
 import { cn } from "@/lib/utils";
@@ -14,13 +14,23 @@ const NAV_ITEMS = [
   { key: "esims", label: "eSIM của tôi", href: "/account/esims", icon: Wifi },
   { key: "orders", label: "Đơn hàng", href: "/account/orders", icon: Receipt },
   { key: "favorites", label: "Yêu thích", href: "/account/favorites", icon: Heart },
-  { key: "addresses", label: "Địa chỉ", href: "/account/addresses", icon: MapPin },
   { key: "payment-methods", label: "Phương thức thanh toán", href: "/account/payment-methods", icon: CreditCard },
 ];
 
 export function AccountShell({ children, user, onLogout }: { children: ReactNode; user: User; onLogout: () => void }) {
   const pathname = usePathname() || "/account/profile";
   const initials = user.name.split(" ").map((p) => p[0]).slice(0, 2).join("");
+
+  // Chỉ có tác dụng dưới lg — từ lg trở lên menu luôn hiện (lg:block ghi đè).
+  const [menuOpen, setMenuOpen] = useState(false);
+  const current = NAV_ITEMS.find((item) => item.href === pathname) ?? NAV_ITEMS[0];
+
+  // Chọn xong một mục là đổi trang; không đóng lại thì menu che mất nội dung
+  // vừa mở. Theo dõi pathname thay vì gắn onClick vào từng Link để nút quay lại
+  // của trình duyệt cũng đóng menu.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -39,9 +49,33 @@ export function AccountShell({ children, user, onLogout }: { children: ReactNode
               </div>
             </div>
 
+            {/* Điện thoại: một nút thả xuống mang tên trang hiện tại. Trước đây
+                là hàng chip cuộn ngang — các mục nằm ngoài mép phải gần như
+                không ai thấy, và không có dấu hiệu nào báo là cuộn được. */}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((value) => !value)}
+              aria-expanded={menuOpen}
+              aria-controls="account-nav"
+              className="mt-3.5 flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink shadow-e1 transition-colors hover:border-brand-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:hidden"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <current.icon className="h-[18px] w-[18px] shrink-0 text-brand" aria-hidden="true" />
+                <span className="truncate">{current.label}</span>
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className={cn("h-4 w-4 shrink-0 text-slate-mute transition-transform", menuOpen && "rotate-180")}
+              />
+            </button>
+
             <nav
+              id="account-nav"
               aria-label="Điều hướng tài khoản"
-              className="al-scroll mt-3.5 flex gap-1 overflow-x-auto rounded-lg border border-line bg-surface p-2 shadow-e1 lg:block lg:overflow-visible"
+              className={cn(
+                "mt-2 rounded-lg border border-line bg-surface p-2 shadow-e1 lg:mt-3.5 lg:block",
+                !menuOpen && "hidden",
+              )}
             >
               {NAV_ITEMS.map(({ key, label, href, icon: Icon }) => {
                 const active = pathname === href;
@@ -51,7 +85,7 @@ export function AccountShell({ children, user, onLogout }: { children: ReactNode
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-[42px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[11px] px-3 text-sm transition-colors",
+                      "flex h-[42px] items-center gap-2.5 rounded-[11px] px-3 text-sm transition-colors",
                       active
                         ? "bg-[linear-gradient(100deg,#eef0fe,#e8f8fb)] font-semibold text-brand"
                         : "font-medium text-slate-ink hover:bg-line-2 hover:text-ink",
@@ -65,7 +99,7 @@ export function AccountShell({ children, user, onLogout }: { children: ReactNode
               <button
                 type="button"
                 onClick={onLogout}
-                className="flex h-[42px] w-full shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[11px] px-3 text-left text-sm font-medium text-[#be123c] transition-colors hover:bg-[#feecef]"
+                className="flex h-[42px] w-full items-center gap-2.5 rounded-[11px] px-3 text-left text-sm font-medium text-[#be123c] transition-colors hover:bg-[#feecef]"
               >
                 <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden="true" /> Đăng xuất
               </button>
