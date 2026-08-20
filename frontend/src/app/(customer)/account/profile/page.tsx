@@ -1,9 +1,63 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { Camera } from "lucide-react";
 import { useSession } from "@/contexts/session-context";
+import { useAvatar } from "@/contexts/avatar-context";
 import { userApi } from "@/apis/user.api";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui";
+
+/**
+ * Trường `avatar` thật ở backend giới hạn 500 ký tự nên không chứa nổi ảnh
+ * thật — ảnh chọn ở đây chỉ lưu ở avatar-context (localStorage theo user).
+ */
+function AvatarPicker({ name }: { name: string }) {
+  const avatar = useAvatar();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const initials = name.split(" ").map((p) => p[0]).slice(0, 2).join("");
+
+  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") avatar.setAvatar(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="flex items-center gap-4">
+      <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,var(--color-brand-2),var(--color-aqua))] text-[26px] font-bold text-white">
+        {avatar.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatar.avatarUrl} alt="" className="h-full w-full object-cover" />
+        ) : (
+          initials
+        )}
+      </span>
+      <div className="space-y-2">
+        <div className="flex items-center gap-2.5">
+          <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
+            <Camera className="h-3.5 w-3.5" aria-hidden="true" /> Đổi ảnh đại diện
+          </Button>
+          {avatar.avatarUrl && (
+            <button
+              type="button"
+              onClick={avatar.clearAvatar}
+              className="text-[12.5px] font-semibold text-slate-mute underline-offset-2 hover:text-ink hover:underline"
+            >
+              Xoá ảnh
+            </button>
+          )}
+        </div>
+        <p className="text-[11.5px] text-slate-mute">JPG hoặc PNG, chỉ hiển thị trên trình duyệt này.</p>
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
+      </div>
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const session = useSession();
@@ -46,7 +100,7 @@ export default function ProfilePage() {
           </div>
         </CardHeader>
         <CardContent>
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-5">
             {message && (
               <div className="rounded-[12px] border border-[#bbf0da] bg-[#e7f8f1] px-3.5 py-3 text-[13px] text-[#047857]">
                 {message}
@@ -57,6 +111,8 @@ export default function ProfilePage() {
                 {error}
               </div>
             )}
+
+            <AvatarPicker name={user.name} />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

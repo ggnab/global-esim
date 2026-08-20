@@ -25,7 +25,10 @@ function Segmented<T extends string>({ items, value, onChange, className, ariaLa
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn("al-scroll flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-md bg-[#eaeef6] p-[3px]", className)}
+      className={cn(
+        "al-scroll flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-md bg-[#eaeef6] p-[3px]",
+        className,
+      )}
     >
       {items.map((item) => {
         const active = item.id === value;
@@ -70,7 +73,10 @@ function FilterChip({
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-semibold transition-all",
+        // rounded-[10px] chu khong phai rounded-full: quy tac bo goc chung chua
+        // rounded-full lai de danh cho cac hinh TRON thuc su (huy hieu dem, nut noi),
+        // nen chip dang vien thuoc se khong bao gio nhan duoc 10px chung.
+        "inline-flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3.5 text-[12.5px] font-semibold transition-all",
         active
           ? "border-ink bg-ink text-white"
           : "border-line bg-surface text-slate-ink shadow-e1 hover:border-[#cbd2e2] hover:text-ink",

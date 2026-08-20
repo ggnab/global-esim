@@ -1,4 +1,5 @@
-import type { SimPlan, SimPlanCatalogFilters, SimPlanRegionFilter, SimPlanSort } from "@/types/sim-plan";
+import { WORLD_COUNTRIES } from "@/data/world-countries";
+import type { SimPlan, SimPlanCountryGroup, SimPlanRegionFilter } from "@/types/sim-plan";
 
 const COMBINING_MARKS = new RegExp("[\\u0300-\\u036f]", "g");
 
@@ -36,65 +37,65 @@ export const REGION_TABS: { id: SimPlanRegionFilter; label: string; icon: string
 export const regionLabel = (region: SimPlanRegionFilter) =>
   REGION_TABS.find((tab) => tab.id === region)?.label ?? region;
 
-/** Upper bounds, not exact matches: "Đến 7 ngày" keeps everything <= 7.
- *  Giá trị rỗng = không giới hạn, khớp quy ước của `SimPlanCatalogFilters`. */
-export const DURATION_OPTIONS = [
-  { value: "", label: "Tất cả" },
-  { value: "7", label: "Đến 7 ngày" },
-  { value: "15", label: "Đến 15 ngày" },
-  { value: "30", label: "Đến 30 ngày" },
-];
+/** Giá quy đổi trên mỗi GB — dùng chung cho thẻ gói và modal chi tiết.
+ *  null khi gói không tính theo GB, để nơi gọi tự quyết hiển thị gì. */
+export const pricePerGb = (plan: SimPlan): number | null =>
+  plan.dataAmountGb > 0 ? Math.round(plan.priceVnd / plan.dataAmountGb) : null;
 
-/** Ô "Dung lượng" ở hero là lối tắt cho `dataMax` — cùng một state với ô
- *  "đến" trong bộ lọc bên trái, nên hai nơi không bao giờ lệch nhau. */
-export const DATA_OPTIONS = [
-  { value: "", label: "Tất cả" },
-  { value: "5", label: "Đến 5 GB" },
-  { value: "10", label: "Đến 10 GB" },
-  { value: "20", label: "Đến 20 GB" },
-];
-
-export const SORT_OPTIONS: { value: SimPlanSort; label: string }[] = [
-  { value: "DEFAULT", label: "Mặc định" },
-  { value: "PRICE_ASC", label: "Giá thấp đến cao" },
-  { value: "PRICE_DESC", label: "Giá cao đến thấp" },
-];
-
-/** Chuỗi từ <input> -> mốc lọc. Rỗng hoặc không phải số đều nghĩa là bỏ qua
- *  mốc này, nên người dùng gõ dở dang không làm lưới trống đột ngột. */
-const bound = (value: string) => {
-  if (value.trim() === "") return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
+/**
+ * Gom các gói theo quốc gia — danh mục hiện một ô/quốc gia, mở ra mới thấy
+ * hết lựa chọn ngày/dung lượng.
+ *
+ * Khớp theo `countryCode` trước vì đó là định danh ổn định (2 gói "Toàn cầu"
+ * khác tên nhau nhưng cùng mã "GL" vẫn phải gộp làm một); thiếu mã (vài dòng
+ * demo cũ) mới rơi về tên quốc gia đã chuẩn hoá. Bỏ gói dữ liệu/thời hạn bằng
+ * 0 — dòng hỏng, không phải một lựa chọn thật để hiện cho khách.
+ */
+export const groupPlansByCountry = (plans: SimPlan[]): SimPlanCountryGroup[] => {
+  const groups = new Map<string, SimPlanCountryGroup>();
+  plans
+    .filter((plan) => plan.dataAmountGb > 0 && plan.validityDays > 0)
+    .forEach((plan) => {
+      const key = plan.countryCode?.toUpperCase() || slugify(plan.country);
+      const existing = groups.get(key);
+      if (existing) {
+        existing.plans.push(plan);
+        return;
+      }
+      groups.set(key, {
+        key,
+        country: plan.country,
+        countryCode: plan.countryCode,
+        flag: plan.flag,
+        region: plan.region,
+        plans: [plan],
+      });
+    });
+  return Array.from(groups.values());
 };
 
 /**
- * Lọc theo thời hạn, dung lượng và giá trên mảng đã tải — API không có tham số
- * tương ứng, bịa ra ở đây sẽ trả về rỗng mà không báo lỗi.
+ * Danh mục quốc gia đầy đủ — mọi nước trong `WORLD_COUNTRIES` đều có một ô
+ * trên danh mục, kể cả chưa có gói cước nào (`plans: []`, xem `CountryPlanPicker`
+ * cho phần hiện "chưa có gói"). Các gói vùng/toàn cầu không khớp mã ISO quốc
+ * gia nào (VD "EU", "GL") vẫn là sản phẩm thật, xếp lên đầu danh sách.
  */
-export const filterPlansByRange = (
-  plans: SimPlan[],
-  { duration, dataMin, dataMax, priceMin, priceMax }: Omit<SimPlanCatalogFilters, "region" | "search" | "sort">,
-) => {
-  const maxDays = bound(duration);
-  const minGb = bound(dataMin);
-  const maxGb = bound(dataMax);
-  const minVnd = bound(priceMin);
-  const maxVnd = bound(priceMax);
+export const buildFullCountryCatalog = (plans: SimPlan[]): SimPlanCountryGroup[] => {
+  const real = groupPlansByCountry(plans);
+  const byCode = new Map(real.map((group) => [group.key, group]));
+  const worldCodes = new Set(WORLD_COUNTRIES.map((c) => c.code));
 
-  return plans.filter((plan) => {
-    if (maxDays !== null && plan.validityDays > maxDays) return false;
-    if (minGb !== null && plan.dataAmountGb < minGb) return false;
-    if (maxGb !== null && plan.dataAmountGb > maxGb) return false;
-    if (minVnd !== null && plan.priceVnd < minVnd) return false;
-    if (maxVnd !== null && plan.priceVnd > maxVnd) return false;
-    return true;
-  });
-};
+  const specialGroups = real.filter((group) => !worldCodes.has(group.key));
+  const countryTiles = WORLD_COUNTRIES.map(
+    (c) =>
+      byCode.get(c.code) ?? {
+        key: c.code,
+        country: c.name,
+        countryCode: c.code,
+        flag: "",
+        plans: [],
+      },
+  );
 
-/** Trả về mảng mới thay vì sort tại chỗ: mảng vào là state của hook, sort tại
- *  chỗ sẽ đổi thứ tự gốc và "Mặc định" không còn khôi phục được. */
-export const sortPlans = (plans: SimPlan[], sort: SimPlanSort) => {
-  if (sort === "DEFAULT") return plans;
-  return [...plans].sort((a, b) => (sort === "PRICE_ASC" ? a.priceVnd - b.priceVnd : b.priceVnd - a.priceVnd));
+  return [...specialGroups, ...countryTiles];
 };

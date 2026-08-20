@@ -85,7 +85,7 @@ export default function OrdersPage() {
           onChange={(event) => setSearch(event.target.value)}
           className="sm:max-w-xs"
         />
-        <div className="al-scroll flex gap-2 overflow-x-auto">
+        <div className="flex gap-2">
           {STATUS_FILTERS.map((item) => (
             <FilterChip key={item.id} active={statusFilter === item.id} onClick={() => setStatusFilter(item.id)}>
               {item.label}
@@ -153,7 +153,10 @@ export default function OrdersPage() {
                   `SL ${item.quantity}`,
                 ].filter(Boolean);
                 return (
-                  <div key={item.simPlanId} className="flex items-center gap-3.5 px-5 py-4">
+                  // Màn hình hẹp: cờ + tên + giá + nút xếp một hàng chỉ còn
+                  // chừng 90px cho tên gói, cắt cụt gần hết. flex-wrap đẩy nút
+                  // xuống hàng riêng, tên gói lấy lại trọn bề ngang.
+                  <div key={item.simPlanId} className="flex flex-wrap items-center gap-x-3.5 gap-y-3 px-5 py-4">
                     <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] bg-[#f1f3f9] text-xl">
                       {item.flag ?? "🌐"}
                     </div>
@@ -161,17 +164,24 @@ export default function OrdersPage() {
                       <p className="truncate text-[13.5px] font-semibold text-ink">{item.planTitle}</p>
                       <p className="truncate text-[11.5px] text-slate-mute">{subtitleParts.join(" · ")}</p>
                     </div>
-                    <p className="shrink-0 text-[13px] font-bold text-ink">{toVnd(item.priceVnd * item.quantity)}</p>
+                    <p className="ml-auto shrink-0 text-[13px] font-bold text-ink">
+                      {toVnd(item.priceVnd * item.quantity)}
+                    </p>
                     {order.status === "paid" && matchedEsim ? (
-                      <Button type="button" size="sm" className="shrink-0" onClick={() => setQrEsim(matchedEsim)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="w-full shrink-0 sm:w-auto"
+                        onClick={() => setQrEsim(matchedEsim)}
+                      >
                         Xem mã QR
                       </Button>
                     ) : order.status === "cancelled" ? (
-                      <Button size="sm" variant="outline" className="shrink-0" asChild>
+                      <Button size="sm" variant="outline" className="w-full shrink-0 sm:w-auto" asChild>
                         <Link href="/">Mua lại</Link>
                       </Button>
                     ) : (
-                      <Button type="button" size="sm" variant="outline" className="shrink-0">
+                      <Button type="button" size="sm" variant="outline" className="w-full shrink-0 sm:w-auto">
                         Chi tiết
                       </Button>
                     )}

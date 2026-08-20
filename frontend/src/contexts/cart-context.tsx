@@ -14,7 +14,7 @@ export type CartItem = {
   quantity: number;
 };
 
-type CartValue = {
+export type CartValue = {
   items: CartItem[];
   count: number;
   totalVnd: number;
@@ -112,3 +112,9 @@ export function useCart() {
   if (!value) throw new Error("useCart must be used inside CartProvider");
   return value;
 }
+
+/** addItem cộng +1 mỗi lần gọi (xem trên) — thêm nhiều đơn vị một lúc thì gọi
+ *  lặp lại. Dùng chung cho modal chi tiết gói và trang sản phẩm đầy đủ. */
+export const addManyToCart = (cart: CartValue, plan: SimPlan, quantity: number, openDrawer: boolean) => {
+  for (let i = 0; i < quantity; i += 1) cart.addItem(plan, { openDrawer });
+};

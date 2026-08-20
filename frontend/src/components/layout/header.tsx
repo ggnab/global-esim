@@ -3,19 +3,39 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, LogIn, LogOut, Menu, ShieldCheck, User as UserIcon, Wifi, X } from "lucide-react";
+import { Bell, ChevronDown, LogIn, LogOut, Menu, ShieldCheck, ShoppingCart, User as UserIcon, Wallet, Wifi, X } from "lucide-react";
 import { Logo } from "./logo";
 import { useSession } from "@/contexts/session-context";
+import { useAvatar } from "@/contexts/avatar-context";
+import { useCart } from "@/contexts/cart-context";
+import { useWallet } from "@/contexts/wallet-context";
+import { useScrolledPast } from "@/hooks/use-scrolled-past";
 import { isAdminUser } from "@/services/role.service";
+import { toVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+/** Ngưỡng đổi từ trong suốt sang nền đặc — chỉ cần nhích khỏi đỉnh trang là
+ *  đủ, không đợi cuộn hết hero. */
+const HEADER_SOLID_AFTER_PX = 24;
 
 const NAV_ITEMS = [
   { key: "catalog", label: "Gói eSIM", href: "/" },
   { key: "esims", label: "eSIM của tôi", href: "/account/esims" },
-  { key: "orders", label: "Đơn hàng", href: "/account/orders" },
+  { key: "device-check", label: "Kiểm tra thiết bị", href: "/device-check" },
+  { key: "connection-guide", label: "Hướng dẫn kết nối", href: "/connection-guide" },
 ];
 
-function NavLinks({ pathname, onDark }: { pathname: string; onDark: boolean }) {
+function NavLinks({
+  pathname,
+  onDark,
+  onNavigate,
+}: {
+  pathname: string;
+  onDark: boolean;
+  /** Chỉ truyền ở bảng di động: chọn xong phải đóng bảng, không thì nó che
+   *  mất nội dung của chính trang vừa mở. */
+  onNavigate?: () => void;
+}) {
   const session = useSession();
   const items = [
     ...NAV_ITEMS,
@@ -34,8 +54,13 @@ function NavLinks({ pathname, onDark }: { pathname: string; onDark: boolean }) {
             key={item.key}
             href={item.href}
             aria-current={active ? "page" : undefined}
+            onClick={onNavigate}
             className={cn(
               "flex items-center gap-1.5 whitespace-nowrap text-[14.5px] transition-colors",
+              // Chỉ ở bảng di động: biến mỗi mục thành một hàng cao 44px cho dễ
+              // chạm, thay vì dòng chữ trần sát nhau.
+              onNavigate && "rounded-[10px] px-3 py-2.5",
+              onNavigate && (onDark ? "hover:bg-white/10" : "hover:bg-line-2"),
               onDark
                 ? active
                   ? "font-semibold text-white"
@@ -57,12 +82,19 @@ function NavLinks({ pathname, onDark }: { pathname: string; onDark: boolean }) {
 
 /**
  * Header công khai.
- * `onDark` dùng cho trang chủ — header nằm đè lên hero tối nên phải trong suốt;
- * các trang còn lại dùng nền trắng dính trên cùng.
+ * `onDark` dùng cho trang chủ — header đè lên hero tối nên trong suốt lúc đầu.
+ * Vẫn `sticky` (không phải `absolute`) và tự chuyển sang nền đặc khi cuộn, để
+ * theo người dùng xuống trang thay vì biến mất cùng hero. Các trang còn lại
+ * luôn dùng nền trắng dính trên cùng.
  */
 export function Header({ onDark = false }: { onDark?: boolean }) {
   const session = useSession();
+  const cart = useCart();
+  const avatar = useAvatar();
+  const wallet = useWallet();
   const pathname = usePathname() || "/";
+  const scrolled = useScrolledPast(HEADER_SOLID_AFTER_PX);
+  const dark = onDark && !scrolled;
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -82,24 +114,28 @@ export function Header({ onDark = false }: { onDark?: boolean }) {
   }, [pathname]);
 
   const initials = session.user?.name.split(" ").map((p) => p[0]).slice(0, 2).join("") ?? "";
-  const iconBtn = onDark
+  const iconBtn = dark
     ? "border-white/16 bg-white/9 text-white hover:bg-white/16"
     : "border-line bg-surface text-ink shadow-e1 hover:bg-canvas";
 
   return (
     <header
       className={cn(
-        "z-40 w-full",
-        onDark ? "absolute inset-x-0 top-0 text-white" : "sticky top-0 border-b border-line bg-surface/95 backdrop-blur-md",
+        "z-40 w-full transition-colors duration-200",
+        // fixed (không sticky) khi đè lên hero: sticky bị kẹp bởi
+        // overflow-hidden của section hero, ra khỏi section là header biến
+        // mất theo — fixed thoát khỏi kẹp đó, luôn bám đỉnh khung nhìn.
+        onDark ? "fixed inset-x-0 top-0" : "sticky top-0",
+        dark ? "text-white" : "border-b border-line bg-surface/95 backdrop-blur-md",
       )}
     >
       <div className="mx-auto flex h-[72px] max-w-[1240px] items-center justify-between gap-6 px-6 sm:px-10">
-        <Link href="/" className={onDark ? "text-white" : "text-ink"}>
+        <Link href="/" className={dark ? "text-white" : "text-ink"}>
           <Logo />
         </Link>
 
         <nav aria-label="Điều hướng chính" className="hidden items-center gap-7 md:flex">
-          <NavLinks pathname={pathname} onDark={onDark} />
+          <NavLinks pathname={pathname} onDark={dark} />
         </nav>
 
         <div className="flex shrink-0 items-center gap-2.5">
@@ -112,6 +148,22 @@ export function Header({ onDark = false }: { onDark?: boolean }) {
             {mobileNavOpen ? <X className="h-[18px] w-[18px]" /> : <Menu className="h-[18px] w-[18px]" />}
           </button>
 
+          <Link
+            href="/cart"
+            aria-label={cart.count > 0 ? `Xem giỏ hàng, đang có ${cart.count} gói` : "Xem giỏ hàng, đang trống"}
+            className={cn("relative grid h-[38px] w-[38px] place-items-center rounded-[10px] border", iconBtn)}
+          >
+            <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
+            {cart.count > 0 && (
+              <span
+                aria-hidden="true"
+                className="al-tabular absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#f43f5e] px-1 text-[10px] font-bold text-white"
+              >
+                {cart.count}
+              </span>
+            )}
+          </Link>
+
           {session.ready && session.user ? (
             <div className="relative" ref={menuRef}>
               <button
@@ -123,8 +175,13 @@ export function Header({ onDark = false }: { onDark?: boolean }) {
                   iconBtn,
                 )}
               >
-                <span className="grid h-[26px] w-[26px] place-items-center rounded-lg bg-[linear-gradient(135deg,var(--color-brand-2),var(--color-aqua))] text-[10.5px] font-bold text-white">
-                  {initials}
+                <span className="grid h-[26px] w-[26px] shrink-0 place-items-center overflow-hidden rounded-lg bg-[linear-gradient(135deg,var(--color-brand-2),var(--color-aqua))] text-[10.5px] font-bold text-white">
+                  {avatar.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatar.avatarUrl} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    initials
+                  )}
                 </span>
                 <span className="hidden max-w-[110px] truncate text-[13.5px] font-semibold sm:block">
                   {session.user.name}
@@ -140,21 +197,49 @@ export function Header({ onDark = false }: { onDark?: boolean }) {
                   <div className="rounded-[11px] bg-canvas p-3">
                     <p className="text-[13px] font-semibold">{session.user.name}</p>
                     <p className="truncate text-[11.5px] text-slate-mute">{session.user.email}</p>
+                    <Link
+                      href="/account/payment-methods"
+                      className="mt-2 flex items-center justify-between border-t border-line-2 pt-2"
+                    >
+                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-mute">
+                        <Wallet className="h-3.5 w-3.5" aria-hidden="true" /> Số dư
+                      </span>
+                      <span className="al-tabular text-[12.5px] font-bold text-brand hover:underline">
+                        {toVnd(wallet.balanceVnd)}
+                      </span>
+                    </Link>
                   </div>
                   <div className="mt-1.5 space-y-0.5 border-t border-line-2 pt-1.5">
                     <Link
                       href={isAdminUser(session.user.role) ? "/admin/overview" : "/account/profile"}
                       className="flex items-center gap-2.5 rounded-[10px] p-2.5 text-[13px] font-semibold text-slate-ink hover:bg-line-2 hover:text-ink"
                     >
-                      <UserIcon className="h-3.5 w-3.5" />
+                      {isAdminUser(session.user.role) ? (
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                      ) : (
+                        <UserIcon className="h-3.5 w-3.5" />
+                      )}
                       {isAdminUser(session.user.role) ? "Trang quản trị" : "Tài khoản của tôi"}
                     </Link>
-                    <Link
-                      href="/account/esims"
-                      className="flex items-center gap-2.5 rounded-[10px] p-2.5 text-[13px] font-semibold text-slate-ink hover:bg-line-2 hover:text-ink"
-                    >
-                      <Wifi className="h-3.5 w-3.5" /> eSIM của tôi
-                    </Link>
+
+                    {/* Admin thấy "Hồ sơ", khách thấy "eSIM của tôi".
+                        Với khách thì mục đầu đã trỏ sang /account/profile rồi,
+                        thêm "Hồ sơ" nữa là hai dòng cùng một đích. */}
+                    {isAdminUser(session.user.role) ? (
+                      <Link
+                        href="/account/profile"
+                        className="flex items-center gap-2.5 rounded-[10px] p-2.5 text-[13px] font-semibold text-slate-ink hover:bg-line-2 hover:text-ink"
+                      >
+                        <UserIcon className="h-3.5 w-3.5" /> Hồ sơ
+                      </Link>
+                    ) : (
+                      <Link
+                        href="/account/esims"
+                        className="flex items-center gap-2.5 rounded-[10px] p-2.5 text-[13px] font-semibold text-slate-ink hover:bg-line-2 hover:text-ink"
+                      >
+                        <Wifi className="h-3.5 w-3.5" /> eSIM của tôi
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => session.logout()}
@@ -180,12 +265,19 @@ export function Header({ onDark = false }: { onDark?: boolean }) {
       {mobileNavOpen && (
         <nav
           aria-label="Điều hướng di động"
+          // Header còn trong suốt (đè lên hero) thì bảng này cũng ĐÈ lên hero.
+          // Nền phải đục hẳn: bg-black/25 cũ chỉ mờ 25%, tiêu đề hero xuyên
+          // thẳng qua và chữ chồng lên nhau không đọc được.
+          // Xếp dọc thay vì cuộn ngang — màn hình hẹp không đủ chỗ cho 4 mục
+          // nằm hàng, mà cuộn ngang thì không có dấu hiệu nào báo còn mục nữa.
           className={cn(
-            "al-scroll flex gap-5 overflow-x-auto px-6 py-3 md:hidden",
-            onDark ? "border-t border-white/10 bg-black/25" : "border-t border-line bg-surface",
+            "flex flex-col gap-1 px-4 pb-4 pt-2 md:hidden",
+            dark
+              ? "border-t border-white/10 bg-[#0a0f22]/95 backdrop-blur-md"
+              : "border-t border-line bg-surface shadow-e2",
           )}
         >
-          <NavLinks pathname={pathname} onDark={onDark} />
+          <NavLinks pathname={pathname} onDark={dark} onNavigate={() => setMobileNavOpen(false)} />
         </nav>
       )}
     </header>

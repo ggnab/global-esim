@@ -122,14 +122,18 @@ export default function EsimsPage() {
                     "radial-gradient(520px 260px at 92% -30%, rgba(6,182,212,0.6), transparent 60%), linear-gradient(120deg, #312e81, #4338ca 60%, #0e7490)",
                 }}
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3.5">
                     <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] border border-white/20 bg-white/14 text-2xl">
                       {featuredEsim.flag}
                     </div>
-                    <div>
-                      <p className="text-[20px] font-bold leading-tight">{featuredEsim.planTitle}</p>
-                      <p className="mt-1 font-mono text-[12.5px] text-white/60">ICCID {featuredEsim.iccid}</p>
+                    <div className="min-w-0">
+                      <p className="text-[17px] font-bold leading-tight sm:text-[20px]">{featuredEsim.planTitle}</p>
+                      {/* break-all: ICCID là chuỗi 19-20 chữ số liền, không có
+                          chỗ nào để trình duyệt ngắt dòng tự nhiên. */}
+                      <p className="mt-1 break-all font-mono text-[12px] text-white/60 sm:text-[12.5px]">
+                        ICCID {featuredEsim.iccid}
+                      </p>
                     </div>
                   </div>
                   <Badge className="bg-mint/20 text-[#6ee7b7]">
@@ -138,7 +142,7 @@ export default function EsimsPage() {
                 </div>
               </div>
 
-              <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_240px]">
+              <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_240px]">
                 <div>
                   <div className="flex items-baseline justify-between text-[13px] text-slate-ink">
                     <span>Dung lượng đã dùng</span>
@@ -158,7 +162,9 @@ export default function EsimsPage() {
                     </p>
                   </div>
 
-                  <div className="mt-5 grid grid-cols-3 gap-3 border-t border-line-2 pt-5">
+                  {/* 3 cột trên màn 375px chỉ còn ~100px mỗi ô, tên nhà mạng
+                      dài sẽ vỡ thành nhiều dòng lệch nhau. */}
+                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line-2 pt-5 sm:grid-cols-3">
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-mute">Nhà mạng</p>
                       <p className="mt-1 text-[13px] font-semibold text-ink">{featuredEsim.carrier ?? "—"}</p>

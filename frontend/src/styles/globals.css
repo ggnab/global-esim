@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Cờ quốc gia dạng SVG. Emoji cờ không dùng được: Windows thiếu glyph nên
+   chúng hiện ra thành hai chữ cái thay vì lá cờ. */
+@import "flag-icons/css/flag-icons.min.css";
 
 /* ─────────────────────────────────────────────────────────────
    AirLink eSIM — Design System
@@ -107,6 +110,50 @@ h4 {
   line-height: 1.1;
 }
 
+/* Lá cờ phủ kín khung chứa nó.
+
+   Bắt buộc phải là quy tắc CSS thường, không dùng được class tiện ích: CSS của
+   flag-icons import ở tầng KHÔNG phân lớp, còn utility của Tailwind nằm trong
+   @layer — mà CSS không phân lớp luôn thắng, bất kể thứ tự hay độ ưu tiên. Nên
+   `w-full` và `[background-size:cover]` bị .fi{width:1.33em;background-size:contain}
+   đè mất.
+
+   cover thay vì contain: cờ tỉ lệ 3:2 đặt trong ô vuông mà dùng contain sẽ chừa
+   hai dải trống trên dưới, không bao giờ lấp đầy vòng tròn. */
+.al-flag {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+}
+
+/* ── Bo góc nhẹ toàn trang ─────────────────────────────────────
+   Mọi hộp dùng chung một bán kính 10px.
+
+   Đặt tại một chỗ thay vì sửa hơn 40 file: các lớp bo góc nằm rải rác dưới
+   dạng rounded-[11px], rounded-xl, rounded-md, rounded-t-[40px]… mỗi nơi một
+   con số, sửa tay thì lần sau thêm component mới lại lệch.
+
+   Chừa rounded-full: đó là huy hiệu đếm, số thứ tự các bước, thanh tiến trình,
+   chấm trạng thái, khung cờ quốc gia và hai nút tròn nổi — chúng là hình TRÒN
+   chứ không phải hộp.
+
+   Quả địa cầu ở hero không dính: nó dùng border-radius: 50% khai báo thẳng
+   trong CSS bên dưới, không qua lớp rounded-* của Tailwind. */
+[class*="rounded-"]:not([class*="rounded-full"]) {
+  border-radius: 10px !important;
+}
+
+/* Cửa thoát: thêm .al-square để giữ cạnh vuông. Dùng cho nền tối tràn viền của
+   hero — nó chạm mép trái, mép phải và mép trên của khung nhìn, bo góc ở đó chỉ
+   tạo ra bốn khe hở màu nền chứ không thành hình khối gì.
+   Ghép [class*="rounded-"] cho đủ trọng số ngang quy tắc trên rồi thắng nhờ
+   đứng sau — cả hai đều !important nên trọng số mới quyết. */
+[class*="rounded-"].al-square {
+  border-radius: 0 !important;
+}
+
 /* ── Tiện ích dùng lại nhiều nơi ───────────────────────────── */
 
 /* Nền tối dạng mesh: hero trang chủ, sidebar admin, footer */
@@ -178,6 +225,28 @@ h4 {
   animation: al-fade-up var(--al-dur-slow) var(--al-ease-out) both;
 }
 
+/* Thẻ gói cước hiện ra sau khi bấm "Xem thêm".
+   Ngắn và dịch ít hơn .al-fade-up của hero: hero chỉ có vài khối lớn, còn đây
+   là 8 thẻ nối đuôi nhau — giữ nguyên 620ms và 16px thì cả lượt kéo dài hơn
+   một giây, thành ra chậm chạp chứ không mượt.
+   Chỉ animate opacity/transform nên chạy trên compositor, không gây reflow. */
+@keyframes al-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* `both` giữ khung hình đầu trong lúc chờ delay, nếu không thẻ sẽ loé ở trạng
+   thái cuối rồi mới nhảy về đầu. */
+.al-card-in {
+  animation: al-card-in 420ms var(--al-ease-out) both;
+}
+
 /* Ánh sáng nhẹ quanh icon ở khối lợi ích.
    Vầng sáng là element riêng nằm DƯỚI icon, không phải box-shadow: đổi giá trị
    box-shadow mỗi khung hình là repaint, còn ở đây chỉ animate opacity/transform
@@ -208,6 +277,23 @@ h4 {
 .al-icon-lit {
   position: relative;
   filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.55));
+}
+
+/* Ngôi sao đánh giá ở hero — vàng gold quen thuộc của rating, phát sáng nhẹ
+ * trên nền tối thay vì màu trắng chữ trơn xung quanh nó. */
+.al-star-glow {
+  color: #facc15;
+  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.65));
+}
+
+/* Vòng lan trên nút liên hệ nổi — dùng chung keyframe al-ping với quả địa cầu
+ * (định nghĩa bên dưới), chỉ đổi kích thước/màu cho hợp nút tròn 54px. */
+.al-fab-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  animation: al-ping 2.6s var(--al-ease-out) infinite;
 }
 
 /* Mũi tên gợi ý còn nội dung phía dưới — cần khi hero chiếm trọn màn hình */
@@ -291,6 +377,32 @@ h4 {
   inset: 0;
   overflow: hidden;
   border-radius: 50%;
+}
+
+/* Rê chuột vào quả cầu thì nó sáng lên.
+
+   pointer-events bật riêng cho .al-globe-disc, khối bao ngoài .al-globe vẫn giữ
+   pointer-events-none: khối đó là một ô VUÔNG 380px, bật cả khối thì bốn góc
+   trong suốt của nó vẫn nuốt mọi cú bấm ở phần phải hero. Đĩa có
+   border-radius 50% nên vùng nhận chuột đúng bằng hình tròn nhìn thấy. */
+.al-globe-disc {
+  pointer-events: auto;
+  transition: filter 300ms var(--al-ease-out);
+}
+
+.al-globe-disc:hover {
+  filter: brightness(1.16) saturate(1.08);
+}
+
+.al-globe-glow {
+  transition: filter 300ms var(--al-ease-out);
+}
+
+/* Quầng sáng đậm theo cho hiệu ứng liền mạch. Dùng filter chứ KHÔNG đổi opacity
+   vì opacity đang do keyframes al-glow-pulse điều khiển — ghi đè sẽ chặn đứng
+   nhịp thở của quầng sáng. */
+.al-globe:has(.al-globe-disc:hover) .al-globe-glow {
+  filter: brightness(1.45);
 }
 
 /* Vệt loé quét ngang, gợi cảm giác bề mặt đang xoay mà không phải xoay ảnh
