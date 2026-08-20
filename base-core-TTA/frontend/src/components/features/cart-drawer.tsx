@@ -2,21 +2,26 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, Minus, Plus, Trash2, ShoppingBag, Lock, ArrowRight, Check, Landmark } from "lucide-react";
+import Link from "next/link";
+import { X, Minus, Plus, Trash2, ShoppingBag, Lock, ArrowRight, Check, Wallet } from "lucide-react";
 import { useCart } from "@/contexts/cart-context";
 import { useSession } from "@/contexts/session-context";
+import { useWallet } from "@/contexts/wallet-context";
 import { ordersApi } from "@/apis/orders.api";
 import { toVnd } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Badge, Button, Spinner } from "@/components/ui";
 import type { PaymentMethod } from "@/types/order";
 
-/** Chỉ chấp nhận giao dịch online. Là hằng số chứ không phải state vì không
- *  còn gì để chọn — có thêm phương thức mới thì dựng lại bộ chọn ở đây. */
+/** Backend chỉ có một phương thức hợp lệ nên vẫn gửi giá trị này lên API —
+ *  việc trừ vào ví điểm thay vì "thanh toán trực tiếp" chỉ là hành vi phía
+ *  trình duyệt (xem wallet-context), không đổi hợp đồng API. */
 const PAYMENT_METHOD: PaymentMethod = "bank_transfer";
 
 export function CartDrawer() {
   const cart = useCart();
   const session = useSession();
+  const wallet = useWallet();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -24,10 +29,16 @@ export function CartDrawer() {
 
   if (!cart.isOpen) return null;
 
+  const hasEnoughPoints = wallet.canAfford(cart.totalVnd);
+
   const checkout = async () => {
     if (!session.user) {
       cart.close();
       router.push("/login?next=%2F");
+      return;
+    }
+    if (!hasEnoughPoints) {
+      setError("Số dư điểm không đủ để thanh toán. Vui lòng nạp thêm điểm trong Hồ sơ.");
       return;
     }
     setPending(true);
@@ -37,6 +48,7 @@ export function CartDrawer() {
         items: cart.items.map((i) => ({ simPlanId: i.simPlanId, quantity: i.quantity })),
         paymentMethod: PAYMENT_METHOD,
       });
+      wallet.spend(cart.totalVnd);
       cart.clear();
       setSuccess(true);
     } catch (reason) {
@@ -155,19 +167,37 @@ export function CartDrawer() {
                   </div>
                 ))}
 
-                {/* Một phương thức duy nhất nên hiển thị dạng thông tin, không
-                    phải nút bấm: một nút luôn ở trạng thái đã chọn là điều
-                    khiển chết, người dùng bấm mà không có gì xảy ra. */}
+                {/* Không còn lựa chọn giữa nhiều phương thức — thanh toán luôn
+                    trừ vào ví điểm nên hiển thị dạng thông tin số dư, không
+                    phải nút bấm. */}
                 <div className="space-y-2 pt-2">
-                  <p className="text-[13px] font-semibold text-ink">Phương thức thanh toán</p>
-                  <div className="flex items-start gap-2.5 rounded-[12px] border-[1.5px] border-brand-2 bg-[#f7f8ff] px-3 py-3">
-                    <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <p className="text-[13px] font-semibold text-ink">Thanh toán</p>
+                  <div
+                    className={cn(
+                      "flex items-start gap-2.5 rounded-[12px] border-[1.5px] px-3 py-3",
+                      hasEnoughPoints ? "border-brand-2 bg-[#f7f8ff]" : "border-[#fbd5dc] bg-[#feecef]",
+                    )}
+                  >
+                    <Wallet
+                      className={cn("mt-0.5 h-4 w-4 shrink-0", hasEnoughPoints ? "text-brand" : "text-[#be123c]")}
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0">
-                      <p className="text-[12.5px] font-semibold text-brand">Chuyển khoản ngân hàng</p>
-                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-mute">
-                        Chỉ nhận giao dịch trực tuyến. eSIM được giao qua mã QR nên không có hình thức trả khi nhận
-                        hàng.
+                      <p className={cn("text-[12.5px] font-semibold", hasEnoughPoints ? "text-brand" : "text-[#9f1239]")}>
+                        Trừ vào ví điểm — số dư {toVnd(wallet.balanceVnd)}
                       </p>
+                      {hasEnoughPoints ? (
+                        <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-mute">
+                          eSIM được giao qua mã QR ngay sau khi thanh toán, không có hình thức trả khi nhận hàng.
+                        </p>
+                      ) : (
+                        <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#9f1239]">
+                          Không đủ điểm, cần nạp thêm {toVnd(cart.totalVnd - wallet.balanceVnd)}.{" "}
+                          <Link href="/account/payment-methods" className="underline" onClick={cart.close}>
+                            Nạp tiền
+                          </Link>
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -193,7 +223,13 @@ export function CartDrawer() {
                 <span className="text-brand">{toVnd(cart.totalVnd)}</span>
               </div>
 
-              <Button variant="brand" size="lg" className="w-full" onClick={checkout} disabled={pending}>
+              <Button
+                variant="brand"
+                size="lg"
+                className="w-full"
+                onClick={checkout}
+                disabled={pending || (session.ready && !!session.user && !hasEnoughPoints)}
+              >
                 {pending ? (
                   <>
                     <Spinner size={16} /> Đang đặt hàng...
@@ -202,14 +238,18 @@ export function CartDrawer() {
                   <>
                     <Lock className="h-4 w-4" aria-hidden="true" /> Đăng nhập để thanh toán
                   </>
+                ) : !hasEnoughPoints ? (
+                  <>
+                    <Wallet className="h-4 w-4" aria-hidden="true" /> Không đủ điểm
+                  </>
                 ) : (
                   <>
-                    Đặt hàng <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    Thanh toán bằng điểm <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
               </Button>
               <p className="text-center text-[11px] text-slate-mute">
-                Đơn hàng ở trạng thái chờ xác nhận cho đến khi admin xác nhận đã nhận thanh toán.
+                Đã trừ điểm — đơn hàng chờ admin xác nhận và cấp eSIM.
               </p>
             </div>
           )}

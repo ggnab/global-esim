@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Gauge, LogOut, Menu, Package, Smartphone, Users, X } from "lucide-react";
+import { ChevronDown, Gauge, Home, LogOut, Menu, Package, Smartphone, Users, X } from "lucide-react";
 import { Logo } from "./logo";
 import { AdminOrderPopover } from "./admin-order-popover";
 import { roleLabel } from "@/services/role.service";
@@ -168,6 +168,19 @@ export function AdminShell({ children, user, onLogout }: { children: ReactNode; 
           {children}
         </main>
       </div>
+
+      {/* Cùng cơ chế với nút giỏ hàng bên trang bán: fixed ở góc dưới phải nên
+          không bị cuộn mất, cộng env(safe-area-inset-bottom) để trên iPhone
+          dùng cử chỉ nó không nằm dưới thanh home.
+          Là <Link> chứ không phải <button>: đây là điều hướng, cần mở được ở
+          tab mới và hiện địa chỉ khi rê chuột. */}
+      <Link
+        href="/"
+        aria-label="Về trang chủ cửa hàng"
+        className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-40 grid h-[54px] w-[54px] place-items-center rounded-full bg-[linear-gradient(120deg,var(--color-brand),var(--color-brand-2)_60%,var(--color-aqua))] text-white shadow-brand transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand active:scale-95 sm:bottom-7 sm:right-7"
+      >
+        <Home className="h-[21px] w-[21px]" aria-hidden="true" />
+      </Link>
     </div>
   );
 }

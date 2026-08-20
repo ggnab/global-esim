@@ -3,22 +3,26 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, CreditCard, Heart, LogOut, Receipt, User as UserIcon, Wifi } from "lucide-react";
+import { ChevronDown, LogOut, Receipt, User as UserIcon, Wallet, Wifi } from "lucide-react";
 import { Header } from "./header";
 import { Footer } from "./footer";
+import { useAvatar } from "@/contexts/avatar-context";
+import { useWallet } from "@/contexts/wallet-context";
+import { toVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { User } from "@/types/auth";
 
 const NAV_ITEMS = [
   { key: "profile", label: "Hồ sơ", href: "/account/profile", icon: UserIcon },
+  { key: "payment-methods", label: "Nạp tiền", href: "/account/payment-methods", icon: Wallet },
   { key: "esims", label: "eSIM của tôi", href: "/account/esims", icon: Wifi },
   { key: "orders", label: "Đơn hàng", href: "/account/orders", icon: Receipt },
-  { key: "favorites", label: "Yêu thích", href: "/account/favorites", icon: Heart },
-  { key: "payment-methods", label: "Phương thức thanh toán", href: "/account/payment-methods", icon: CreditCard },
 ];
 
 export function AccountShell({ children, user, onLogout }: { children: ReactNode; user: User; onLogout: () => void }) {
   const pathname = usePathname() || "/account/profile";
+  const avatar = useAvatar();
+  const wallet = useWallet();
   const initials = user.name.split(" ").map((p) => p[0]).slice(0, 2).join("");
 
   // Chỉ có tác dụng dưới lg — từ lg trở lên menu luôn hiện (lg:block ghi đè).
@@ -39,13 +43,29 @@ export function AccountShell({ children, user, onLogout }: { children: ReactNode
       <div className="mx-auto w-full max-w-[1240px] flex-1 px-6 py-7 sm:px-10">
         <div className="grid items-start gap-8 lg:grid-cols-[252px_minmax(0,1fr)]">
           <aside className="lg:sticky lg:top-[92px]">
-            <div className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4 shadow-e1">
-              <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-md bg-[linear-gradient(135deg,var(--color-brand-2),var(--color-aqua))] text-sm font-bold text-white">
-                {initials}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
-                <p className="truncate text-xs text-slate-mute">{user.email}</p>
+            <div className="rounded-lg border border-line bg-surface p-4 shadow-e1">
+              <div className="flex items-center gap-3">
+                <span className="grid h-[42px] w-[42px] shrink-0 place-items-center overflow-hidden rounded-md bg-[linear-gradient(135deg,var(--color-brand-2),var(--color-aqua))] text-sm font-bold text-white">
+                  {avatar.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatar.avatarUrl} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    initials
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
+                  <p className="truncate text-xs text-slate-mute">{user.email}</p>
+                </div>
+              </div>
+
+              <div className="mt-3.5 flex items-center justify-between border-t border-line-2 pt-3">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-mute">
+                  <Wallet className="h-3.5 w-3.5" aria-hidden="true" /> Số dư
+                </span>
+                <Link href="/account/payment-methods" className="al-tabular text-sm font-bold text-brand hover:underline">
+                  {toVnd(wallet.balanceVnd)}
+                </Link>
               </div>
             </div>
 

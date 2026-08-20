@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import "../styles/globals.css";
 import { SessionProvider } from "@/contexts/session-context";
+import { AvatarProvider } from "@/contexts/avatar-context";
 import { CartProvider } from "@/contexts/cart-context";
+import { WalletProvider } from "@/contexts/wallet-context";
 import { CartDrawer } from "@/components/features/cart-drawer";
 
 export const metadata: Metadata = { title: "AirLink eSIM", description: "Mua và quản lý eSIM du lịch" };
@@ -22,10 +24,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <SessionProvider>
-          <CartProvider>
-            {children}
-            <CartDrawer />
-          </CartProvider>
+          <AvatarProvider>
+            <CartProvider>
+              <WalletProvider>
+                {children}
+                <CartDrawer />
+              </WalletProvider>
+            </CartProvider>
+          </AvatarProvider>
         </SessionProvider>
       </body>
     </html>

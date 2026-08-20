@@ -1,20 +1,59 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { Logo } from "./logo";
 
+/** Khớp mã ISO trong `WORLD_COUNTRIES` — bấm vào mở đúng bảng chọn gói của
+ *  quốc gia đó, y hệt bấm một ô trong danh mục (`/products/[key]`). */
+const POPULAR_COUNTRIES = [
+  { label: "Nhật Bản", href: "/products/JP" },
+  { label: "Hàn Quốc", href: "/products/KR" },
+  { label: "Thái Lan", href: "/products/TH" },
+  { label: "Singapore", href: "/products/SG" },
+];
+
 const COLUMNS = [
   {
-    title: "Sản phẩm",
-    links: ["Gói theo quốc gia", "Gói khu vực", "Gói toàn cầu", "Dành cho doanh nghiệp"],
-  },
-  {
     title: "Hỗ trợ",
-    links: ["Thiết bị tương thích", "Hướng dẫn cài đặt eSIM", "Câu hỏi thường gặp", "Liên hệ"],
+    links: [
+      { label: "Thiết bị tương thích", href: "/device-check" },
+      { label: "Hướng dẫn cài đặt eSIM", href: "/connection-guide" },
+      { label: "Câu hỏi thường gặp", href: "/#faq" },
+      { label: "Liên hệ", href: "/contact" },
+    ],
   },
   {
     title: "Công ty",
-    links: ["Về AirLink", "Điều khoản sử dụng", "Chính sách bảo mật", "Đối tác nhà mạng"],
+    links: [
+      { label: "Về AirLink", href: "/about" },
+      { label: "Điều khoản sử dụng", href: "/terms" },
+      { label: "Chính sách bảo mật", href: "/privacy" },
+      { label: "Đối tác nhà mạng", href: "/carrier-partners" },
+    ],
   },
 ];
+
+/** Đổi màu bằng state + inline style thay vì class `hover:text-white`: đã xác
+ *  nhận CSS build ra đúng nhiều lần nhưng người dùng vẫn báo không thấy đổi
+ *  màu, nên chuyển sang cách chắc chắn thắng mọi thứ khác — style inline luôn
+ *  có độ ưu tiên cao nhất, không phụ thuộc cascade/thứ tự class nữa. */
+function FooterNavLink({ label, href }: { label: string; href: string }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Link
+      href={href}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
+      style={{ color: hovered ? "#ffffff" : "rgba(255,255,255,0.55)" }}
+      className="block text-[13.5px]"
+    >
+      {label}
+    </Link>
+  );
+}
 
 export function Footer() {
   return (
@@ -31,13 +70,24 @@ export function Footer() {
             </p>
           </div>
 
+          <div>
+            <h5 className="mb-3.5 text-[13px] font-semibold text-white">Quốc gia phổ biến</h5>
+            <ul className="space-y-2.5">
+              {POPULAR_COUNTRIES.map((country) => (
+                <li key={country.href}>
+                  <FooterNavLink label={country.label} href={country.href} />
+                </li>
+              ))}
+            </ul>
+          </div>
+
           {COLUMNS.map((col) => (
             <div key={col.title}>
               <h5 className="mb-3.5 text-[13px] font-semibold text-white">{col.title}</h5>
               <ul className="space-y-2.5">
                 {col.links.map((link) => (
-                  <li key={link} className="text-[13.5px] transition-colors hover:text-white">
-                    {link}
+                  <li key={link.href}>
+                    <FooterNavLink label={link.label} href={link.href} />
                   </li>
                 ))}
               </ul>
