@@ -248,9 +248,6 @@ export function CartDrawer() {
                   </>
                 )}
               </Button>
-              <p className="text-center text-[11px] text-slate-mute">
-                Đã trừ điểm — đơn hàng chờ admin xác nhận và cấp eSIM.
-              </p>
             </div>
           )}
         </div>

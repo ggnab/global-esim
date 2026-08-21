@@ -50,6 +50,11 @@ export const pricePerGb = (plan: SimPlan): number | null =>
  * khác tên nhau nhưng cùng mã "GL" vẫn phải gộp làm một); thiếu mã (vài dòng
  * demo cũ) mới rơi về tên quốc gia đã chuẩn hoá. Bỏ gói dữ liệu/thời hạn bằng
  * 0 — dòng hỏng, không phải một lựa chọn thật để hiện cho khách.
+ *
+ * `isBestSeller` của group = có ít nhất một gói trong đó đang bật — admin bật
+ * "bán chạy" theo cả quốc gia (đồng loạt mọi gói) nên trong thực tế cả nhóm
+ * cùng `true` hoặc cùng `false`, nhưng `.some()` vẫn đúng nếu dữ liệu cũ còn
+ * lệch.
  */
 export const groupPlansByCountry = (plans: SimPlan[]): SimPlanCountryGroup[] => {
   const groups = new Map<string, SimPlanCountryGroup>();
@@ -60,6 +65,7 @@ export const groupPlansByCountry = (plans: SimPlan[]): SimPlanCountryGroup[] => 
       const existing = groups.get(key);
       if (existing) {
         existing.plans.push(plan);
+        existing.isBestSeller = existing.isBestSeller || plan.isBestSeller;
         return;
       }
       groups.set(key, {
@@ -69,6 +75,7 @@ export const groupPlansByCountry = (plans: SimPlan[]): SimPlanCountryGroup[] => 
         flag: plan.flag,
         region: plan.region,
         plans: [plan],
+        isBestSeller: plan.isBestSeller,
       });
     });
   return Array.from(groups.values());
@@ -79,6 +86,10 @@ export const groupPlansByCountry = (plans: SimPlan[]): SimPlanCountryGroup[] => 
  * trên danh mục, kể cả chưa có gói cước nào (`plans: []`, xem `CountryPlanPicker`
  * cho phần hiện "chưa có gói"). Các gói vùng/toàn cầu không khớp mã ISO quốc
  * gia nào (VD "EU", "GL") vẫn là sản phẩm thật, xếp lên đầu danh sách.
+ *
+ * Quốc gia đang "bán chạy" luôn nổi lên đầu toàn bộ danh sách (kể cả trước
+ * nhóm đặc biệt) — `sort` trên JS hiện đại ổn định nên thứ tự còn lại giữ
+ * nguyên như cũ.
  */
 export const buildFullCountryCatalog = (plans: SimPlan[]): SimPlanCountryGroup[] => {
   const real = groupPlansByCountry(plans);
@@ -94,8 +105,9 @@ export const buildFullCountryCatalog = (plans: SimPlan[]): SimPlanCountryGroup[]
         countryCode: c.code,
         flag: "",
         plans: [],
+        isBestSeller: false,
       },
   );
 
-  return [...specialGroups, ...countryTiles];
+  return [...specialGroups, ...countryTiles].sort((a, b) => Number(b.isBestSeller) - Number(a.isBestSeller));
 };

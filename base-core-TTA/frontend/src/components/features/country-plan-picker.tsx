@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, Clock, Info, Minus, Phone, Plus, Star, Wifi, Zap } from "lucide-react";
-import { Badge, Button, CountryFlag } from "@/components/ui";
+import { Check, Clock, Info, Minus, Phone, Plus, Star, Wifi, Zap } from "lucide-react";
+import { Badge, CountryFlag } from "@/components/ui";
 import { pricePerGb, regionLabel } from "@/services/sim-plan.service";
 import { toVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -16,15 +16,23 @@ const PLAN_TYPE_TABS: { id: PlanType; label: string }[] = [
   { id: "UNLIMITED", label: "Data không giới hạn" },
 ];
 
+/** Nhãn trục dung lượng theo từng loại — "Data tổng" mua theo một mức data cố
+ *  định dùng dần, "Data hàng ngày" cấp lại theo từng ngày nên nhãn nói rõ là
+ *  mức/ngày. "Data không giới hạn" không có trục này (xem `AMOUNT_AXIS`). */
+const AMOUNT_LABEL: Partial<Record<PlanType, string>> = {
+  TOTAL: "Chọn dung lượng",
+  DAILY: "Chọn dung lượng mỗi ngày",
+};
+
 /**
- * Dữ liệu hiện chỉ phân biệt được "không giới hạn" (qua chữ trong
- * `dataAmount`) — chưa có gói nào mang tính chất "cấp lại mỗi ngày" thật sự,
- * nên mọi gói còn lại đều rơi vào "Data tổng". Tab "Data hàng ngày" vì vậy có
- * thể trống với toàn bộ quốc gia cho tới khi có gói loại đó trong hệ thống.
+ * Backend chưa có trường riêng cho loại gói nên suy ra từ chữ trong
+ * `dataAmount`: "không giới hạn"/"unlimited" → Data không giới hạn,
+ * "/ngày"/"mỗi ngày" (vd "2 GB/ngày") → Data hàng ngày, còn lại → Data tổng.
  */
 const classifyPlan = (plan: SimPlan): PlanType => {
   const label = (plan.dataAmount ?? "").toLowerCase();
   if (label.includes("không giới hạn") || label.includes("unlimited")) return "UNLIMITED";
+  if (label.includes("/ngày") || label.includes("mỗi ngày") || label.includes("/day")) return "DAILY";
   return "TOTAL";
 };
 
@@ -32,20 +40,24 @@ const classifyPlan = (plan: SimPlan): PlanType => {
  * Bảng chọn gói của một quốc gia — dùng chung cho modal (`PlanDetailModal`,
  * mở đè lên danh mục) và trang sản phẩm đầy đủ (`/products/[key]`).
  *
- * Ba lớp lọc từ trên xuống: loại data → số ngày (nếu quốc gia có nhiều mốc) →
- * mức data trong đúng số ngày đó. Quốc gia chỉ có một lựa chọn ở lớp nào thì
- * ẩn lớp đó đi, không bắt khách bấm vào một bảng chỉ có một ô.
+ * Hai trục lọc độc lập theo loại data: "Data tổng"/"Data hàng ngày" chọn cả
+ * dung lượng lẫn số ngày, "Data không giới hạn" chỉ chọn số ngày (không có
+ * mức data để chọn). Đổi trục này mà mất tổ hợp ở trục kia thì tự nhảy sang
+ * lựa chọn hợp lệ gần nhất, giống bộ chọn màu/size thường thấy.
+ *
+ * Thông tin sản phẩm và đặc quyền gói cước lấy từ `defaultPlan` (gói gợi ý
+ * ban đầu) chứ không phải gói đang chọn — cố định, không đổi khi khách bấm
+ * qua lại giữa các tab/lựa chọn, vì các trường đó (quốc gia, khu vực, tốc độ…)
+ * vốn không phụ thuộc vào đang chọn tổ hợp nào.
  */
 export function CountryPlanPicker({
   group,
   onAdd,
-  onBuyNow,
 }: {
   group: SimPlanCountryGroup;
-  /** Thêm vào giỏ rồi quay về, KHÔNG mở ngăn kéo — khách xem tiếp. */
+  /** Thêm vào giỏ — không thanh toán thẳng từ đây, khách qua giỏ hàng mới
+   *  thanh toán. */
   onAdd: (plan: SimPlan, quantity: number) => void;
-  /** Thêm vào giỏ rồi mở luôn ngăn kéo thanh toán. */
-  onBuyNow: (plan: SimPlan, quantity: number) => void;
 }) {
   // Mặc định chọn gói bán chạy nếu có, không thì lấy gói đầu — khách vào là
   // thấy ngay một gợi ý hợp lý thay vì bảng trống chờ tự chọn. Quốc gia chưa
@@ -53,52 +65,85 @@ export function CountryPlanPicker({
   // khởi tạo hợp lệ, dù rồi sẽ không khớp gói nào và `plan` cuối cùng là null.
   const defaultPlan = group.plans.find((p) => p.isBestSeller) ?? group.plans[0] ?? null;
   const [selectedType, setSelectedType] = useState<PlanType>(defaultPlan ? classifyPlan(defaultPlan) : "TOTAL");
+  const [selectedAmountGb, setSelectedAmountGb] = useState(defaultPlan?.dataAmountGb ?? 0);
   const [selectedDuration, setSelectedDuration] = useState(defaultPlan?.validityDays ?? 0);
-  const [selectedPlanId, setSelectedPlanId] = useState(defaultPlan?.id ?? "");
   const [qty, setQty] = useState(1);
+
+  const hasAmountAxis = selectedType !== "UNLIMITED";
 
   const plansOfType = useMemo(
     () => group.plans.filter((p) => classifyPlan(p) === selectedType),
     [group.plans, selectedType],
   );
-  const durations = useMemo(
-    () => Array.from(new Set(plansOfType.map((p) => p.validityDays))).sort((a, b) => a - b),
+  const amounts = useMemo(
+    () => Array.from(new Set(plansOfType.map((p) => p.dataAmountGb))).sort((a, b) => a - b),
     [plansOfType],
   );
-  const plansForDuration = plansOfType.filter((p) => p.validityDays === selectedDuration);
-  const plan = plansForDuration.find((p) => p.id === selectedPlanId) ?? plansForDuration[0] ?? null;
+  // "Không giới hạn" không có trục dung lượng — mọi gói của loại này đều vào
+  // chung một nhóm, chỉ lọc tiếp theo số ngày.
+  const poolForAmount = useMemo(
+    () => (hasAmountAxis ? plansOfType.filter((p) => p.dataAmountGb === selectedAmountGb) : plansOfType),
+    [plansOfType, hasAmountAxis, selectedAmountGb],
+  );
+  const durations = useMemo(
+    () => Array.from(new Set(poolForAmount.map((p) => p.validityDays))).sort((a, b) => a - b),
+    [poolForAmount],
+  );
+  const plan = poolForAmount.find((p) => p.validityDays === selectedDuration) ?? poolForAmount[0] ?? null;
 
   const selectType = (type: PlanType) => {
     setSelectedType(type);
     const candidates = group.plans.filter((p) => classifyPlan(p) === type);
     const first = candidates.find((p) => p.isBestSeller) ?? candidates[0];
     if (first) {
+      setSelectedAmountGb(first.dataAmountGb);
       setSelectedDuration(first.validityDays);
-      setSelectedPlanId(first.id);
+    }
+  };
+
+  const selectAmount = (amountGb: number) => {
+    setSelectedAmountGb(amountGb);
+    // Số ngày đang chọn không còn ở mức data mới thì lấy mốc đầu tiên có sẵn,
+    // còn vẫn hợp lệ thì giữ nguyên — đổi dung lượng không nên làm mất luôn
+    // lựa chọn số ngày khách vừa chọn nếu không cần thiết.
+    const candidates = plansOfType.filter((p) => p.dataAmountGb === amountGb);
+    if (!candidates.some((p) => p.validityDays === selectedDuration)) {
+      const first = candidates[0];
+      if (first) setSelectedDuration(first.validityDays);
     }
   };
 
   const selectDuration = (days: number) => {
     setSelectedDuration(days);
-    const firstMatch = plansOfType.find((p) => p.validityDays === days);
-    if (firstMatch) setSelectedPlanId(firstMatch.id);
+    if (!hasAmountAxis) return;
+    const candidates = plansOfType.filter((p) => p.validityDays === days);
+    if (!candidates.some((p) => p.dataAmountGb === selectedAmountGb)) {
+      const first = candidates[0];
+      if (first) setSelectedAmountGb(first.dataAmountGb);
+    }
   };
 
   return (
     <>
-      <div className="rounded-t-xl bg-[radial-gradient(600px_300px_at_88%_-20%,rgba(6,182,212,0.55),transparent_60%),linear-gradient(135deg,#1e1b4b,#312e81_55%,#0e7490)] p-7 text-white">
-        <div className="flex items-center gap-4">
-          <div
-            aria-hidden="true"
-            className="grid h-[58px] w-[58px] shrink-0 place-items-center overflow-hidden rounded-full border border-white/20 bg-white/10 text-white/75"
-          >
-            <CountryFlag code={group.countryCode} />
-          </div>
-          <div className="min-w-0">
-            <Badge variant="onDark">5G READY</Badge>
-            <h3 className="mt-2 text-[26px] font-bold leading-tight sm:text-[30px]">{group.country}</h3>
-          </div>
+      {/* Banner cờ gọn lại — chỉ còn dải mỏng, để bảng chọn gói bên dưới mới
+          là trọng tâm thị giác của trang thay vì mảng gradient lớn này. */}
+      <div className="flex items-center gap-3 rounded-t-xl bg-[linear-gradient(135deg,#1e1b4b,#312e81_55%,#0e7490)] px-6 py-3.5 text-white sm:px-7">
+        <div
+          aria-hidden="true"
+          className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-white/20 bg-white/10 text-white/75"
+        >
+          <CountryFlag code={group.countryCode} />
         </div>
+        <h3 className="min-w-0 truncate text-[16px] font-bold leading-tight">{group.country}</h3>
+        {group.isBestSeller && (
+          <Badge variant="onDark" className="shrink-0 bg-[#facc15]/15 text-[#facc15]">
+            {/* al-star-glow: cùng hiệu ứng phát sáng với ★ đánh giá ở hero */}
+            <Star className="al-star-glow h-3 w-3 fill-current" aria-hidden="true" /> Bán chạy
+          </Badge>
+        )}
+        <Badge variant="onDark" className="ml-auto shrink-0">
+          5G READY
+        </Badge>
       </div>
 
       {/* Loại data — luôn hiện đủ 3 tab để nhất quán giữa các quốc gia, kể cả
@@ -123,54 +168,34 @@ export function CountryPlanPicker({
       </div>
 
       <div className="p-7">
-        {durations.length > 1 && (
-          <div className="mb-6">
-            <h4 className="text-[12.5px] font-bold uppercase tracking-[0.08em] text-slate-mute">Bạn đi bao lâu?</h4>
-            <div className="al-scroll mt-3 flex gap-2 overflow-x-auto pb-1">
-              {durations.map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  onClick={() => selectDuration(days)}
-                  aria-pressed={selectedDuration === days}
-                  className={cn(
-                    "shrink-0 rounded-[10px] border px-4 py-2 text-[13px] font-semibold transition-colors",
-                    selectedDuration === days
-                      ? "border-brand bg-brand text-white"
-                      : "border-line bg-surface text-slate-ink hover:border-brand-3",
-                  )}
-                >
-                  {days} Ngày
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {plansForDuration.length > 1 && (
-          <div className="mb-6">
-            <h4 className="text-[12.5px] font-bold uppercase tracking-[0.08em] text-slate-mute">Chọn mức data</h4>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              {plansForDuration.map((p) => {
-                const active = p.id === plan?.id;
+        {/* Không còn chia 2 cột với khối thanh toán bên cạnh — để trọn chiều
+            rộng cho khu vực chọn gói, lưới ô vì vậy chia được nhiều cột hơn
+            ở màn hình rộng. */}
+        {hasAmountAxis && amounts.length > 1 && (
+          <div className="mb-7">
+            <h4 className="text-[13px] font-bold uppercase tracking-[0.08em] text-slate-mute">
+              {AMOUNT_LABEL[selectedType]}
+            </h4>
+            <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+              {amounts.map((amountGb) => {
+                const active = selectedAmountGb === amountGb;
                 return (
                   <button
-                    key={p.id}
+                    key={amountGb}
                     type="button"
-                    onClick={() => setSelectedPlanId(p.id)}
+                    onClick={() => selectAmount(amountGb)}
                     aria-pressed={active}
                     className={cn(
-                      "relative rounded-[12px] border-[1.5px] p-3.5 text-left transition-colors",
-                      active ? "border-brand bg-[#f7f8ff]" : "border-line bg-surface hover:border-brand-3",
+                      "flex min-h-[64px] items-center justify-center rounded-[14px] border-2 px-3 py-4 text-center text-[16px] font-extrabold transition-all",
+                      active
+                        ? "border-brand bg-[#f7f8ff] text-brand shadow-[0_4px_14px_rgba(37,99,235,0.16)]"
+                        : "border-line bg-surface text-ink hover:border-brand-3",
                     )}
                   >
-                    {p.isBestSeller && (
-                      <span className="absolute -top-2.5 left-3 rounded-full bg-[#059669] px-2 py-0.5 text-[10px] font-bold text-white">
-                        Đề xuất
-                      </span>
-                    )}
-                    <p className="text-[13.5px] font-bold text-ink">{p.dataAmount || `${p.dataAmountGb} GB`}</p>
-                    <p className="mt-1 text-[13px] font-semibold text-brand">{toVnd(p.priceVnd)}</p>
+                    {/* Luôn hiện đúng dạng "X GB" — không lấy nguyên chuỗi
+                        `dataAmount` lưu trong DB vì vài gói có hậu tố khác
+                        nhau (vd "4G/5G"), làm ô dài ngắn lệch nhau. */}
+                    {amountGb} GB
                   </button>
                 );
               })}
@@ -178,106 +203,145 @@ export function CountryPlanPicker({
           </div>
         )}
 
-        {!plan ? (
+        {durations.length > 1 && (
+          <div className="mb-7">
+            <h4 className="text-[13px] font-bold uppercase tracking-[0.08em] text-slate-mute">Bạn đi bao lâu?</h4>
+            <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+              {durations.map((days) => {
+                const active = selectedDuration === days;
+                return (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => selectDuration(days)}
+                    aria-pressed={active}
+                    className={cn(
+                      "flex min-h-[64px] items-center justify-center gap-1 rounded-[14px] border-2 px-3 py-4 text-center text-[16px] font-extrabold transition-all",
+                      active
+                        ? "border-brand bg-[#f7f8ff] text-brand shadow-[0_4px_14px_rgba(37,99,235,0.16)]"
+                        : "border-line bg-surface text-ink hover:border-brand-3",
+                    )}
+                  >
+                    {days} <span className="text-[12px] font-semibold text-slate-mute">Ngày</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {!plan && (
           <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line py-12 text-center">
             <Info className="h-6 w-6 text-slate-mute" aria-hidden="true" />
             <p className="text-sm font-semibold text-ink">Chưa có gói loại này cho {group.country}</p>
             <p className="max-w-xs text-[12.5px] text-slate-mute">Thử chọn loại data khác ở tab phía trên.</p>
           </div>
-        ) : (
-          <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
-            <div>
-              <h4 className="text-[12.5px] font-bold uppercase tracking-[0.08em] text-slate-mute">Thông tin sản phẩm</h4>
-              <div className="mt-3 grid gap-x-6 sm:grid-cols-2">
-                {[
-                  { label: "Quốc gia", value: plan.country },
-                  { label: "Khu vực", value: regionLabel(plan.region) },
-                ].map((row) => (
-                  <div key={row.label} className="flex justify-between border-b border-line-2 py-2.5">
-                    <span className="text-[13px] text-slate-mute">{row.label}</span>
-                    <span className="text-[13px] font-semibold text-ink">{row.value}</span>
-                  </div>
-                ))}
-              </div>
+        )}
 
-              <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-line-2 sm:grid-cols-4">
-                {[
-                  { icon: Zap, label: "Tốc độ", value: plan.networkSpeed || "4G/5G" },
-                  { icon: Wifi, label: "Hotspot", value: "Hỗ trợ" },
-                  { icon: Clock, label: "Kích hoạt", value: "Tức thì" },
-                  { icon: Phone, label: "Số điện thoại", value: "Không cần" },
-                ].map((info) => (
-                  <div key={info.label} className="bg-canvas px-3 py-3 text-center">
-                    <info.icon className="mx-auto h-4 w-4 text-slate-mute" aria-hidden="true" />
-                    <p className="mt-1.5 text-[10.5px] text-slate-mute">{info.label}</p>
-                    <p className="text-[13px] font-semibold text-ink">{info.value}</p>
-                  </div>
-                ))}
+        {/* Thanh toán dạng thẻ tối — hàng trên "Tổng cộng" + giá (nhân theo số
+            lượng), hàng dưới bộ đếm số lượng và nút "Thêm vào giỏ hàng" viên
+            thuốc trắng. Không có lối mua thẳng ở đây nữa — khách thêm vào giỏ
+            rồi thanh toán từ trang giỏ hàng. */}
+        {plan && (
+          <div className="mt-8 rounded-[20px] bg-[linear-gradient(135deg,#1e1b4b,#312e81_55%,#0e7490)] p-5 text-white">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-[15px] font-bold">Tổng cộng</span>
               </div>
-
-              {plan.features.length > 0 && (
-                <div className="mt-6">
-                  <h4 className="text-[12.5px] font-bold uppercase tracking-[0.08em] text-slate-mute">Đặc quyền gói cước</h4>
-                  <ul className="mt-3 space-y-2">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex items-center gap-2.5 text-[13.5px] text-ink">
-                        <span aria-hidden="true" className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-[#e7f8f1]">
-                          <Check className="h-3 w-3 text-[#047857]" />
-                        </span>
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <div className="flex items-baseline gap-2">
+                {(() => {
+                  const perGb = pricePerGb(plan);
+                  return perGb != null && <span className="text-[12.5px] text-white/55">≈ {toVnd(perGb)}/GB</span>;
+                })()}
+                {plan.originalPriceVnd > plan.priceVnd && (
+                  <span className="text-[12.5px] text-white/45 line-through">{toVnd(plan.originalPriceVnd * qty)}</span>
+                )}
+                <span className="al-tabular text-[22px] font-extrabold">{toVnd(plan.priceVnd * qty)}</span>
+              </div>
             </div>
 
-            <div className="h-fit rounded-lg border border-line bg-canvas p-5">
-              {plan.isBestSeller && (
-                <Badge variant="brand" className="mb-2">
-                  <Star className="h-3 w-3 fill-current" aria-hidden="true" /> Bán chạy #1
-                </Badge>
-              )}
-              <p className="text-[32px] font-bold tracking-[-0.03em] text-ink">{toVnd(plan.priceVnd)}</p>
-              {plan.originalPriceVnd > plan.priceVnd && (
-                <p className="text-[13px] text-slate-mute line-through">{toVnd(plan.originalPriceVnd)}</p>
-              )}
-              {(() => {
-                const perGb = pricePerGb(plan);
-                return perGb != null && <p className="mt-1 text-[11.5px] text-slate-mute">≈ {toVnd(perGb)} mỗi GB</p>;
-              })()}
-
-              <div className="mt-5 flex items-center justify-between rounded-[11px] border border-line bg-surface p-1.5">
+            <div className="mt-4 flex items-center gap-3">
+              <div className="flex shrink-0 items-center justify-between rounded-[12px] border border-white/15 bg-white/8 p-1.5">
                 <button
                   type="button"
                   aria-label="Giảm số lượng"
                   disabled={qty <= 1}
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  className="grid h-8 w-8 place-items-center rounded-[8px] text-ink transition-colors hover:bg-line-2 disabled:opacity-40"
+                  className="grid h-9 w-9 place-items-center rounded-[8px] text-white transition-colors hover:bg-white/10 disabled:opacity-30"
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <span className="al-tabular text-[15px] font-bold text-ink">{qty}</span>
+                <span className="al-tabular w-8 text-center text-[15px] font-bold">{qty}</span>
                 <button
                   type="button"
                   aria-label="Tăng số lượng"
                   disabled={qty >= 10}
                   onClick={() => setQty((q) => Math.min(10, q + 1))}
-                  className="grid h-8 w-8 place-items-center rounded-[8px] text-ink transition-colors hover:bg-line-2 disabled:opacity-40"
+                  className="grid h-9 w-9 place-items-center rounded-[8px] text-white transition-colors hover:bg-white/10 disabled:opacity-30"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
-              <Button type="button" variant="brand" size="lg" className="mt-4 w-full" onClick={() => onBuyNow(plan, qty)}>
-                Mua ngay <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Button>
-              <Button type="button" variant="outline" size="lg" className="mt-2 w-full" onClick={() => onAdd(plan, qty)}>
-                <Plus className="h-4 w-4" aria-hidden="true" /> Thêm vào giỏ
-              </Button>
-
-              <p className="mt-3 text-center text-[11px] text-slate-mute">🔒 Thanh toán mã hoá · ↩︎ Hoàn tiền nếu lỗi</p>
+              <button
+                type="button"
+                onClick={() => onAdd(plan, qty)}
+                className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-white text-[15px] font-bold text-ink transition-opacity hover:opacity-90"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" /> Thêm vào giỏ hàng
+              </button>
             </div>
+          </div>
+        )}
+
+        {/* Thông tin + đặc quyền lấy từ defaultPlan (cố định) — nằm dưới toàn
+            bộ khu vực chọn sản phẩm, không đổi khi khách bấm qua lại giữa các
+            tab/lựa chọn ở trên. */}
+        {defaultPlan && (
+          <div className="mt-10 border-t border-line-2 pt-8">
+            <h4 className="text-[12.5px] font-bold uppercase tracking-[0.08em] text-slate-mute">Thông tin sản phẩm</h4>
+            <div className="mt-3 grid gap-x-6 sm:grid-cols-2">
+              {[
+                { label: "Quốc gia", value: defaultPlan.country },
+                { label: "Khu vực", value: regionLabel(defaultPlan.region) },
+              ].map((row) => (
+                <div key={row.label} className="flex justify-between border-b border-line-2 py-2.5">
+                  <span className="text-[13px] text-slate-mute">{row.label}</span>
+                  <span className="text-[13px] font-semibold text-ink">{row.value}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-line-2 sm:grid-cols-4">
+              {[
+                { icon: Zap, label: "Tốc độ", value: defaultPlan.networkSpeed || "4G/5G" },
+                { icon: Wifi, label: "Hotspot", value: "Hỗ trợ" },
+                { icon: Clock, label: "Kích hoạt", value: "Tức thì" },
+                { icon: Phone, label: "Số điện thoại", value: "Không cần" },
+              ].map((info) => (
+                <div key={info.label} className="bg-canvas px-3 py-3 text-center">
+                  <info.icon className="mx-auto h-4 w-4 text-slate-mute" aria-hidden="true" />
+                  <p className="mt-1.5 text-[10.5px] text-slate-mute">{info.label}</p>
+                  <p className="text-[13px] font-semibold text-ink">{info.value}</p>
+                </div>
+              ))}
+            </div>
+
+            {defaultPlan.features.length > 0 && (
+              <div className="mt-6">
+                <h4 className="text-[12.5px] font-bold uppercase tracking-[0.08em] text-slate-mute">Đặc quyền gói cước</h4>
+                <ul className="mt-3 space-y-2">
+                  {defaultPlan.features.map((f) => (
+                    <li key={f} className="flex items-center gap-2.5 text-[13.5px] text-ink">
+                      <span aria-hidden="true" className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-[#e7f8f1]">
+                        <Check className="h-3 w-3 text-[#047857]" />
+                      </span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </div>

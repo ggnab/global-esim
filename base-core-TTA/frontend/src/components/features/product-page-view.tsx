@@ -7,11 +7,7 @@ import { CountryPlanPicker } from "@/components/features/country-plan-picker";
 import { addManyToCart, useCart } from "@/contexts/cart-context";
 import type { SimPlan, SimPlanCountryGroup } from "@/types/sim-plan";
 
-/**
- * Bản trang đầy đủ của `PlanDetailModal` — dùng khi vào thẳng
- * `/products/[key]` (link chia sẻ, tab mới, F5) thay vì bấm từ danh mục, nơi
- * route bị chặn thành modal (xem `@modal/(.)products/[key]`).
- */
+/** Trang chọn gói của một quốc gia — nội dung nằm ở `CountryPlanPicker`. */
 export function ProductPageView({ group }: { group: SimPlanCountryGroup }) {
   const router = useRouter();
   const cart = useCart();
@@ -30,10 +26,6 @@ export function ProductPageView({ group }: { group: SimPlanCountryGroup }) {
           group={group}
           onAdd={(plan: SimPlan, quantity: number) => {
             addManyToCart(cart, plan, quantity, false);
-            goToCatalog();
-          }}
-          onBuyNow={(plan: SimPlan, quantity: number) => {
-            addManyToCart(cart, plan, quantity, true);
             goToCatalog();
           }}
         />
