@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Star } from "lucide-react";
 import { CountryFlag } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { SimPlanCountryGroup } from "@/types/sim-plan";
@@ -52,6 +52,10 @@ export function CountryTile({
       >
         {group.country}
       </Link>
+
+      {/* Cố định cạnh mũi tên — không đổi vị trí theo độ dài tên quốc gia vì
+          cả hai đều canh phải trong hàng flex. */}
+      {group.isBestSeller && <Star aria-hidden="true" className="al-star-glow h-4 w-4 shrink-0 fill-current" />}
 
       <ChevronRight
         aria-hidden="true"

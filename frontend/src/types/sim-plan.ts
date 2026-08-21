@@ -47,4 +47,8 @@ export type SimPlanCountryGroup = {
   flag: string;
   region?: SimPlanRegion;
   plans: SimPlan[];
+  /** "Bán chạy" giờ gắn theo cả quốc gia — bật cho một quốc gia là mọi gói
+   *  của nước đó cùng lên `true` (xem `groupPlansByCountry`), không còn bật
+   *  lẻ từng gói như trước. */
+  isBestSeller: boolean;
 };

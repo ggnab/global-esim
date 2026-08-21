@@ -16,8 +16,7 @@ import type { SimPlan } from "@/types/sim-plan";
  *
  * Component này chỉ điều phối. State catalog nằm ở useCatalogPlans, các khối
  * hiển thị nằm ở file riêng — trước đây tất cả dồn vào một file 600 dòng.
- * Chi tiết một gói nằm ở route `/products/[id]` (modal chặn khi bấm từ đây,
- * trang đầy đủ khi vào thẳng URL) — xem `app/(public)/@modal`.
+ * Chi tiết một gói nằm ở route `/products/[id]`, luôn render trang đầy đủ.
  */
 export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
   const catalog = useCatalogPlans(initialPlans);

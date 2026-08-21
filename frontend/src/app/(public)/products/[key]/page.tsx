@@ -7,9 +7,8 @@ import { ProductPageView } from "@/components/features/product-page-view";
 
 export const dynamic = "force-dynamic";
 
-/** Trang đầy đủ cho các gói của một quốc gia — render khi vào thẳng URL, chia
- *  sẻ link, hoặc F5. Bấm từ danh mục thì bị chặn thành modal, xem
- *  `../@modal/(.)products/[key]/page.tsx`.
+/** Trang đầy đủ cho các gói của một quốc gia — bấm từ danh mục hay vào thẳng
+ *  URL/F5 đều render trang này, không còn chặn thành modal.
  *
  * `key` khớp một mã trong `WORLD_COUNTRIES` là luôn tìm ra group (có thể rỗng
  * — quốc gia chưa có gói), chỉ 404 khi mã hoàn toàn không tồn tại. */

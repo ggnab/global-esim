@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { ChevronDown, Pencil, PlusCircle, Star, Trash2 } from "lucide-react";
 import { useSimPlans } from "@/hooks/use-sim-plans";
 import { slugify, parseGb, splitList } from "@/services/sim-plan.service";
@@ -18,9 +18,32 @@ import {
   Select,
   Spinner,
 } from "@/components/ui";
-import type { SimPlanDraft, SimPlanRegion } from "@/types/sim-plan";
+import type { SimPlan, SimPlanDraft, SimPlanRegion } from "@/types/sim-plan";
 
 const REGIONS: SimPlanRegion[] = ["ASIA", "EUROPE", "AMERICAS", "GLOBAL"];
+
+type AdminCountryGroup = { key: string; country: string; flag: string; isBestSeller: boolean; plans: SimPlan[] };
+
+/**
+ * Gom gói theo quốc gia riêng cho trang quản trị — KHÔNG dùng
+ * `groupPlansByCountry` của trang công khai vì hàm đó lọc bỏ gói có dung
+ * lượng/số ngày bằng 0 (dòng lỗi). Admin cần thấy và xoá được cả những dòng
+ * đó nên gom hết, không lọc gì.
+ */
+const groupAllPlansByCountry = (plans: SimPlan[]): AdminCountryGroup[] => {
+  const groups = new Map<string, AdminCountryGroup>();
+  plans.forEach((plan) => {
+    const key = plan.countryCode?.toUpperCase() || slugify(plan.country);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.plans.push(plan);
+      existing.isBestSeller = existing.isBestSeller || plan.isBestSeller;
+      return;
+    }
+    groups.set(key, { key, country: plan.country, flag: plan.flag, isBestSeller: plan.isBestSeller, plans: [plan] });
+  });
+  return Array.from(groups.values());
+};
 
 type FormState = {
   id: string;
@@ -65,7 +88,7 @@ const emptyForm: FormState = {
 };
 
 export default function SimPlansPage() {
-  const { plans, loading, error, createPlan, deletePlan, toggleBestSeller } = useSimPlans();
+  const { plans, loading, error, createPlan, deletePlan, toggleCountryBestSeller } = useSimPlans();
   const [form, setForm] = useState<FormState>(emptyForm);
   const [isIdManual, setIsIdManual] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -73,7 +96,11 @@ export default function SimPlansPage() {
   const [submitError, setSubmitError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [togglingKey, setTogglingKey] = useState<string | null>(null);
+
+  // "Bán chạy" bật theo cả quốc gia — gom gói theo nước để hiện một công tắc
+  // duy nhất mỗi nhóm thay vì một nút cho từng gói lẻ.
+  const countryGroups = useMemo(() => groupAllPlansByCountry(plans), [plans]);
 
   const updateField = <K extends keyof FormState>(field: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -442,59 +469,86 @@ export default function SimPlansPage() {
           {!loading && plans.length === 0 && (
             <p className="py-6 text-center text-[13px] text-slate-mute">Chưa có gói eSIM nào. Hãy thêm gói đầu tiên ở trên.</p>
           )}
-          <div className="al-scroll max-h-[500px] space-y-3 overflow-y-auto">
-            {plans.map((plan) => (
-              <div key={plan.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4 shadow-e1">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="shrink-0 text-2xl">{plan.flag}</span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="truncate text-[13px] font-semibold text-ink">{plan.title}</p>
-                      {plan.isBestSeller && (
-                        <Badge variant="warning" className="shrink-0">
-                          <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" /> Bán chạy
-                        </Badge>
-                      )}
+          <div className="al-scroll max-h-[600px] space-y-3 overflow-y-auto">
+            {countryGroups.map((group) => {
+              const planIds = group.plans.map((p) => p.id);
+              const toggling = togglingKey === group.key;
+              return (
+                <div key={group.key} className="overflow-hidden rounded-lg border border-line shadow-e1">
+                  <div className="flex items-center justify-between gap-3 bg-canvas p-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="shrink-0 text-2xl">{group.flag}</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-[13.5px] font-semibold text-ink">{group.country}</p>
+                          {group.isBestSeller && (
+                            <Badge variant="warning" className="shrink-0">
+                              <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" /> Bán chạy
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-[11.5px] text-slate-mute">{group.plans.length} gói</p>
+                      </div>
                     </div>
-                    <p className="al-tabular truncate font-mono text-[11px] text-slate-mute">
-                      {plan.id} · {toVnd(plan.priceVnd)} · bởi {plan.createdByName}
-                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={toggling}
+                      onClick={async () => {
+                        setTogglingKey(group.key);
+                        await toggleCountryBestSeller(planIds, !group.isBestSeller);
+                        setTogglingKey(null);
+                      }}
+                      aria-label={
+                        group.isBestSeller
+                          ? `Bỏ đánh dấu bán chạy cho ${group.country}`
+                          : `Đánh dấu bán chạy cho ${group.country}`
+                      }
+                      className={cn(
+                        "shrink-0",
+                        group.isBestSeller ? "text-[#b45309] hover:bg-[#fef3e2]" : "hover:text-[#b45309]",
+                      )}
+                    >
+                      {toggling ? (
+                        <Spinner size={16} />
+                      ) : (
+                        <Star className={cn("h-4 w-4", group.isBestSeller && "fill-current")} aria-hidden="true" />
+                      )}
+                      {group.isBestSeller ? "Bỏ bán chạy" : "Đánh dấu bán chạy"}
+                    </Button>
+                  </div>
+
+                  <div className="divide-y divide-line-2 border-t border-line">
+                    {group.plans.map((plan) => (
+                      <div key={plan.id} className="flex items-center justify-between gap-3 bg-surface p-3.5 pl-[60px]">
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-semibold text-ink">{plan.title}</p>
+                          <p className="al-tabular truncate font-mono text-[11px] text-slate-mute">
+                            {plan.id} · {toVnd(plan.priceVnd)} · bởi {plan.createdByName}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={deletingId === plan.id}
+                          onClick={async () => {
+                            setDeletingId(plan.id);
+                            await deletePlan(plan.id);
+                            setDeletingId(null);
+                          }}
+                          aria-label="Xoá gói eSIM"
+                          className="shrink-0 text-[#be123c] hover:bg-[#feecef] hover:text-[#9f1239]"
+                        >
+                          {deletingId === plan.id ? <Spinner size={16} /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={togglingId === plan.id}
-                    onClick={async () => {
-                      setTogglingId(plan.id);
-                      await toggleBestSeller(plan.id, !plan.isBestSeller);
-                      setTogglingId(null);
-                    }}
-                    aria-label={plan.isBestSeller ? "Bỏ đánh dấu Bán Chạy Nhất" : "Đánh dấu Bán Chạy Nhất"}
-                    className={cn(plan.isBestSeller ? "text-[#b45309] hover:bg-[#fef3e2]" : "hover:text-[#b45309]")}
-                  >
-                    {togglingId === plan.id ? <Spinner size={16} /> : <Star className={cn("h-4 w-4", plan.isBestSeller && "fill-current")} aria-hidden="true" />}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={deletingId === plan.id}
-                    onClick={async () => {
-                      setDeletingId(plan.id);
-                      await deletePlan(plan.id);
-                      setDeletingId(null);
-                    }}
-                    aria-label="Xoá gói eSIM"
-                    className="text-[#be123c] hover:bg-[#feecef] hover:text-[#9f1239]"
-                  >
-                    {deletingId === plan.id ? <Spinner size={16} /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </CardContent>
       </Card>

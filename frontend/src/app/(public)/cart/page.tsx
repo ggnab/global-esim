@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Lock, Minus, Plus, ShoppingBag, Trash2, Wallet } from "lucide-react";
+import { ArrowRight, Check, Lock, Minus, Plus, ShoppingCart, Trash2, Wallet } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { useCart } from "@/contexts/cart-context";
@@ -68,7 +68,7 @@ export default function CartPage() {
 
       <section className="mx-auto w-full max-w-[1080px] flex-1 px-6 py-10 sm:px-10">
         <div className="mb-7 flex items-center gap-2.5">
-          <ShoppingBag className="h-6 w-6 text-brand" aria-hidden="true" />
+          <ShoppingCart className="h-6 w-6 text-brand" aria-hidden="true" />
           <h1 className="text-[28px] font-extrabold text-ink">Giỏ hàng của bạn</h1>
           {cart.count > 0 && <span className="al-tabular rounded-full bg-[#eef0fe] px-2.5 py-1 text-[12.5px] font-bold text-brand">{cart.count}</span>}
         </div>
@@ -93,7 +93,7 @@ export default function CartPage() {
           </Card>
         ) : cart.items.length === 0 ? (
           <Card className="mx-auto max-w-md space-y-3 p-10 text-center">
-            <ShoppingBag className="mx-auto h-12 w-12 text-line" aria-hidden="true" />
+            <ShoppingCart className="mx-auto h-12 w-12 text-line" aria-hidden="true" />
             <p className="text-base font-semibold text-ink">Giỏ hàng của bạn đang trống</p>
             <p className="text-[13px] text-slate-mute">Chọn một gói cước eSIM từ danh mục để bắt đầu mua hàng.</p>
             <Button variant="brand" onClick={() => router.push("/")}>
@@ -231,9 +231,6 @@ export default function CartPage() {
                   </>
                 )}
               </Button>
-              <p className="text-center text-[11px] text-slate-mute">
-                Đã trừ điểm — đơn hàng chờ admin xác nhận và cấp eSIM.
-              </p>
             </Card>
           </div>
         )}

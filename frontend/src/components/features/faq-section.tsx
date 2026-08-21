@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { Button, Eyebrow } from "@/components/ui";
+import { Eyebrow } from "@/components/ui";
 import { cn } from "@/lib/utils";
-
-/** Số câu hiện sẵn; phần còn lại nằm sau nút "Xem thêm" để khối không quá dài. */
-const VISIBLE_COUNT = 5;
 
 const FAQ_ITEMS = [
   {
@@ -62,10 +59,6 @@ export function FaqSection() {
   // Mở một câu tại một thời điểm: mở hết cùng lúc thì khối dài ra rất nhanh và
   // người đọc mất dấu câu mình đang xem.
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const [expanded, setExpanded] = useState(false);
-
-  const items = expanded ? FAQ_ITEMS : FAQ_ITEMS.slice(0, VISIBLE_COUNT);
-  const remaining = FAQ_ITEMS.length - VISIBLE_COUNT;
 
   return (
     <section id="faq" className="bg-canvas pb-24">
@@ -80,7 +73,7 @@ export function FaqSection() {
             cách bóp hẹp cả khung. */}
         <div className="mt-10 overflow-hidden rounded-xl border border-line bg-surface shadow-e1">
           <ul>
-            {items.map((item, index) => {
+            {FAQ_ITEMS.map((item, index) => {
               const open = openIndex === index;
               const panelId = `faq-panel-${index}`;
               const buttonId = `faq-button-${index}`;
@@ -128,14 +121,6 @@ export function FaqSection() {
             })}
           </ul>
         </div>
-
-        {!expanded && remaining > 0 && (
-          <div className="mt-6 flex justify-center">
-            <Button type="button" variant="outline" onClick={() => setExpanded(true)}>
-              Xem thêm {remaining} câu hỏi
-            </Button>
-          </div>
-        )}
       </div>
     </section>
   );

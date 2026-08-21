@@ -41,13 +41,16 @@ export function useSimPlans() {
     [load],
   );
 
-  const toggleBestSeller = useCallback(
-    async (id: string, isBestSeller: boolean) => {
-      await simPlansApi.update(id, { isBestSeller });
+  // "Bán chạy" gắn theo cả quốc gia (xem sim-plan-picker/country-tile) nên bật
+  // tắt phải áp cho toàn bộ gói của quốc gia đó cùng lúc, không còn theo từng
+  // gói lẻ — gọi update() song song cho mọi id rồi tải lại một lần.
+  const toggleCountryBestSeller = useCallback(
+    async (planIds: string[], isBestSeller: boolean) => {
+      await Promise.all(planIds.map((id) => simPlansApi.update(id, { isBestSeller })));
       await load();
     },
     [load],
   );
 
-  return { plans, loading, error, reload: load, createPlan, deletePlan, toggleBestSeller };
+  return { plans, loading, error, reload: load, createPlan, deletePlan, toggleCountryBestSeller };
 }
