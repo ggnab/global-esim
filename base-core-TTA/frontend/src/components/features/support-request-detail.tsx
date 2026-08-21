@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { supportRequestsApi } from "@/apis/support-requests.api";
+import { useSupportThreadSocket } from "@/hooks/use-support-thread-socket";
 import { SupportChat } from "@/components/features/support-chat";
 import { Badge, Card, Spinner } from "@/components/ui";
 import type { SupportRequest, SupportRequestStatus } from "@/types/support";
@@ -23,6 +24,9 @@ export function SupportRequestDetail({ id }: { id: string }) {
       .then(setRequest)
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Không thể tải yêu cầu."));
   }, [id]);
+
+  // Admin trả lời trong lúc trang đang mở thì thấy ngay, khỏi cần tải lại.
+  useSupportThreadSocket(id, setRequest);
 
   const send = async (body: string) => {
     setSending(true);

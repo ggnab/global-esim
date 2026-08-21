@@ -20,23 +20,33 @@ function Logo({
   size = "md",
   className,
   suffix,
+  iconOnly = false,
 }: {
   size?: keyof typeof sizes;
   className?: string;
   /** Nhãn phụ sau tên, ví dụ "ADMIN". */
   suffix?: string;
+  /** Chỉ hiện ô dấu hiệu gradient, ẩn hẳn chữ "AirLink" + suffix — dùng cho
+   *  sidebar admin thu gọn còn icon. */
+  iconOnly?: boolean;
 }) {
   const s = sizes[size];
+  const mark = (
+    <span
+      className={cn(
+        "grid place-items-center bg-[linear-gradient(135deg,var(--color-brand-2),var(--color-aqua))] text-white shadow-[0_6px_16px_rgba(79,70,229,0.35)]",
+        s.box,
+      )}
+    >
+      <LogoMark size={s.icon} />
+    </span>
+  );
+
+  if (iconOnly) return <span className={className}>{mark}</span>;
+
   return (
     <span className={cn("flex items-center gap-2.5 font-extrabold tracking-[-0.03em]", className)}>
-      <span
-        className={cn(
-          "grid place-items-center bg-[linear-gradient(135deg,var(--color-brand-2),var(--color-aqua))] text-white shadow-[0_6px_16px_rgba(79,70,229,0.35)]",
-          s.box,
-        )}
-      >
-        <LogoMark size={s.icon} />
-      </span>
+      {mark}
       <span className={s.text}>AirLink</span>
       {suffix ? (
         <span className="rounded-md bg-white/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-normal">{suffix}</span>

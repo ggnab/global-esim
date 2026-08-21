@@ -6,6 +6,7 @@ import Link from "next/link";
 import { MessageCircle, X } from "lucide-react";
 import { useSession } from "@/contexts/session-context";
 import { supportRequestsApi } from "@/apis/support-requests.api";
+import { useSupportThreadSocket } from "@/hooks/use-support-thread-socket";
 import { SupportChat } from "@/components/features/support-chat";
 import { Spinner } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,9 @@ export function ContactFab() {
       .catch(() => undefined)
       .finally(() => setLoading(false));
   }, [open, session.user]);
+
+  // Admin trả lời trong lúc khung đang mở thì thấy ngay, khỏi cần đóng/mở lại.
+  useSupportThreadSocket(thread?.id, setThread);
 
   useEffect(() => {
     if (!open) return;

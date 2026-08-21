@@ -1,15 +1,6 @@
 export type UserRole = "customer" | "admin" | "super_admin";
 export type UserStatus = "active" | "locked" | "disabled";
 
-export type PaymentMethod = {
-  _id?: string;
-  type: string;
-  label: string;
-  provider?: string;
-  last4?: string;
-  isDefault?: boolean;
-};
-
 export type User = {
   id: string;
   name: string;
@@ -20,8 +11,6 @@ export type User = {
   status: UserStatus;
   locale?: string;
   timezone?: string;
-  favoriteProductIds: string[];
-  paymentMethods: PaymentMethod[];
   createdAt: string;
   updatedAt: string;
 };

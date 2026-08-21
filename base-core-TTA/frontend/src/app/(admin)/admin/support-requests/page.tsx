@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { LifeBuoy } from "lucide-react";
+import { LifeBuoy, MessageCircle } from "lucide-react";
 import { supportRequestsApi } from "@/apis/support-requests.api";
+import { useAdminSupportListSocket } from "@/hooks/use-admin-support-list-socket";
+import { useNewMessageFlags } from "@/hooks/use-new-message-flags";
 import { Badge, BadgeDot, Eyebrow, SearchInput, Spinner } from "@/components/ui";
 import { getPageNumbers } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
@@ -25,16 +27,21 @@ export default function AdminSupportRequestsPage() {
   const [status, setStatus] = useState<StatusFilter>("");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
-    setResult(null);
     supportRequestsApi
       .adminList(page, PAGE_SIZE, status || undefined, "order")
       .then(setResult)
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Không thể tải danh sách yêu cầu hỗ trợ."));
-  }, [status, page]);
+  }, [status, page, refreshTick]);
+
+  // Có yêu cầu mới hoặc khách/admin nhắn thêm ở bất kỳ đơn nào thì tải lại
+  // ngay trang đang xem — khỏi phải tự bấm vào từng dòng mới biết có gì mới.
+  useAdminSupportListSocket("order", () => setRefreshTick((t) => t + 1));
 
   const pagination = result?.pagination;
+  const { newIds, markSeen } = useNewMessageFlags(result?.items ?? null);
 
   // Tìm theo mã đơn, mã khách hoặc nội dung tin nhắn — chỉ lọc trong trang
   // đang xem (API chưa hỗ trợ tìm kiếm), cùng cách trang Đơn hàng đang làm.
@@ -123,16 +130,27 @@ export default function AdminSupportRequestsPage() {
         <div className="space-y-3">
           {items.map((r) => {
             const last = r.messages[r.messages.length - 1];
+            const isNew = newIds.has(r.id);
             return (
               <Link
                 key={r.id}
                 href={`/admin/support-requests/${r.id}`}
-                className="block rounded-lg border border-line bg-surface p-4 shadow-e1 transition-colors hover:border-brand-3"
+                onClick={() => markSeen(r.id)}
+                className={cn(
+                  "block rounded-lg border bg-surface p-4 shadow-e1 transition-colors hover:border-brand-3",
+                  isNew ? "border-[#f43f5e]/40 bg-[#fff5f6]" : "border-line",
+                )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#6366f1,#22d3ee)] text-[10px] font-bold text-white">
+                    <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#6366f1,#22d3ee)] text-[10px] font-bold text-white">
                       {r.userId.slice(0, 2).toUpperCase()}
+                      {isNew && (
+                        <span
+                          aria-hidden="true"
+                          className="al-fab-pulse absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#f43f5e]"
+                        />
+                      )}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-[12px] font-semibold text-ink">
@@ -142,6 +160,10 @@ export default function AdminSupportRequestsPage() {
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2.5">
+                    {isNew && <Badge variant="danger">Mới</Badge>}
+                    <span className="al-tabular flex items-center gap-1 text-[11.5px] text-slate-mute">
+                      <MessageCircle className="h-3 w-3" aria-hidden="true" /> {r.messages.length}
+                    </span>
                     <Badge variant={STATUS_VARIANT[r.status]}>
                       <BadgeDot /> {STATUS_LABEL[r.status]}
                     </Badge>

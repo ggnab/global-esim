@@ -2,8 +2,8 @@
 //   node src/scripts/bootstrap-super-admin.js
 // Reads SUPER_ADMIN_EMAIL / SUPER_ADMIN_PASSWORD / SUPER_ADMIN_NAME from env.
 const bcrypt = require("bcryptjs");
-const { connectDb } = require("../lib/db");
-const User = require("../models/user.model");
+const { connectDb } = require("../shared/lib/db");
+const User = require("../modules/auth/user.model");
 
 async function main() {
   const email = process.env.SUPER_ADMIN_EMAIL;
@@ -16,7 +16,7 @@ async function main() {
 
   await connectDb();
   const passwordHash = await bcrypt.hash(password, 10);
-  const existing = await User.findOne({ email });
+  const existing = await User.findOne({ where: { email: email.trim().toLowerCase() } });
 
   if (existing) {
     existing.passwordHash = passwordHash;

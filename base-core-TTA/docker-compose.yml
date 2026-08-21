@@ -1,21 +1,17 @@
-# Explicit project name so this stack never collides with the legacy
-# docker-compose.legacy.yml stack, which shares this same directory (Compose
-# derives the project name from the directory by default, which caused it to
-# treat both files' "mongo" service as the same resource and delete one).
 name: airlink
 
 services:
-  mongo:
-    image: mongo:6.0
-    container_name: airlink_mongo
+  redis:
+    image: redis:7-alpine
+    container_name: airlink_redis
     ports:
-      - "127.0.0.1:27019:27017"
+      - "127.0.0.1:6379:6379"
     volumes:
-      - airlink_mongo_data:/data/db
+      - airlink_redis_data:/data
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
-      timeout: 5s
+      timeout: 3s
       retries: 20
 
   backend:
@@ -25,12 +21,22 @@ services:
     env_file:
       - ./backend/.env
     environment:
-      - MONGO_URI=mongodb://mongo:27017/airlink
+      # MySQL chạy sẵn trên máy host (không đóng gói trong compose này) —
+      # host.docker.internal là cách container Docker Desktop trên
+      # Windows/Mac gọi ngược ra host. MYSQL_PORT/DATABASE/USER/PASSWORD lấy
+      # từ ./backend/.env, chỉ đè lại mỗi HOST vì "localhost" trong container
+      # sẽ trỏ vào chính container đó, không phải máy host.
+      - MYSQL_HOST=host.docker.internal
+      # Redis thì ngược lại — đóng gói ngay trong stack này, gọi bằng tên
+      # service qua mạng nội bộ compose, không cần host.docker.internal.
+      - REDIS_HOST=redis
       - CORS_ORIGIN=http://localhost:3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "4000:4000"
     depends_on:
-      mongo:
+      redis:
         condition: service_healthy
     restart: unless-stopped
 
@@ -59,4 +65,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  airlink_mongo_data:
+  airlink_redis_data:

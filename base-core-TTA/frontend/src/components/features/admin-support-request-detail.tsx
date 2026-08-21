@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, RotateCcw } from "lucide-react";
 import { supportRequestsApi } from "@/apis/support-requests.api";
+import { useSupportThreadSocket } from "@/hooks/use-support-thread-socket";
 import { SupportChat } from "@/components/features/support-chat";
 import { Badge, Button, Card, Spinner } from "@/components/ui";
 import type { SupportRequest, SupportRequestStatus } from "@/types/support";
@@ -37,6 +38,10 @@ export function AdminSupportRequestDetail({
   };
 
   useEffect(load, [id]);
+
+  // Khách nhắn thêm trong lúc admin đang mở trang thì thấy ngay, khỏi cần
+  // tải lại — cùng cơ chế join phòng như bên khách hàng/khung chat nổi.
+  useSupportThreadSocket(id, setRequest);
 
   const send = async (body: string) => {
     setSending(true);

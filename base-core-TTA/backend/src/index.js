@@ -1,14 +1,17 @@
+const http = require("http");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const compression = require("compression");
 const morgan = require("morgan");
 
-const { PORT, NODE_ENV, CORS_ORIGIN } = require("./lib/env");
-const { connectDb } = require("./lib/db");
+const { PORT, NODE_ENV, CORS_ORIGIN } = require("./shared/lib/env");
+const { connectDb } = require("./shared/lib/db");
+const { initRealtime } = require("./shared/lib/realtime");
+const { registerSupportRequestSocket } = require("./modules/support-requests/support-request.socket");
 const apiRouter = require("./api");
-const notFound = require("./middlewares/not-found");
-const errorHandler = require("./middlewares/error-handler");
+const notFound = require("./shared/middlewares/not-found");
+const errorHandler = require("./shared/middlewares/error-handler");
 
 const app = express();
 
@@ -27,7 +30,14 @@ app.use(errorHandler);
 
 async function start() {
   await connectDb();
-  app.listen(PORT, () => {
+
+  // Socket.IO cần cùng một HTTP server với Express (không phải 2 cổng khác
+  // nhau) — nên tạo server tường minh thay vì để app.listen() tự ẩn nó đi.
+  const httpServer = http.createServer(app);
+  initRealtime(httpServer);
+  registerSupportRequestSocket();
+
+  httpServer.listen(PORT, () => {
     console.log(`airlink-backend listening on :${PORT} (${NODE_ENV})`);
   });
 }

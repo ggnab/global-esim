@@ -7,10 +7,9 @@
   "scripts": {
     "start": "nodemon src/index.js",
     "serve": "node src/index.js",
+    "migrate": "node src/scripts/migrate.js",
     "bootstrap:super-admin": "node src/scripts/bootstrap-super-admin.js",
-    "test": "node --test test/",
-    "seed:demo": "node src/scripts/seed-demo.js",
-    "seed:demo:purge": "node src/scripts/seed-demo.js --purge"
+    "test": "node --test test/"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -20,10 +19,14 @@
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
+    "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.9.5",
     "morgan": "^1.10.0",
+    "mysql2": "^3.11.5",
     "qrcode": "^1.5.4",
+    "rate-limit-redis": "^4.2.3",
+    "sequelize": "^6.37.5",
+    "socket.io": "^4.8.3",
     "zod": "^3.24.1"
   },
   "devDependencies": {
