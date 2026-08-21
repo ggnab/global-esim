@@ -14,5 +14,6 @@ router.use("/sim-plans", require("./sim-plans.routes"));
 router.use("/audit", require("./audit.routes"));
 router.use("/orders", require("./orders.routes"));
 router.use("/esims", require("./esims.routes"));
+router.use("/support-requests", require("./support-requests.routes"));
 
 module.exports = router;

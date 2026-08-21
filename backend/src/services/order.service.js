@@ -3,13 +3,17 @@ const PurchasedEsim = require("../models/purchased-esim.model");
 const SimPlan = require("../models/sim-plan.model");
 const { AppError } = require("../lib/app-error");
 const { issueEsim } = require("../lib/esim-fulfillment");
+const { resolveVirtualPlan } = require("../lib/eu-virtual-plans");
 
 async function createOrder(userId, { items, paymentMethod }) {
   const plans = await SimPlan.find({ _id: { $in: items.map((i) => i.simPlanId) } });
   const planById = new Map(plans.map((p) => [p.id, p]));
 
   const orderItems = items.map(({ simPlanId, quantity }) => {
-    const plan = planById.get(simPlanId);
+    // Gói Data hàng ngày/không giới hạn của Châu Âu không có sẵn trong DB —
+    // hệ thống lấy API nhà mạng để bán nên dựng đơn thẳng từ tổ hợp khách
+    // chọn, coi như gọi API nhà mạng đã thành công (xem eu-virtual-plans.js).
+    const plan = planById.get(simPlanId) ?? resolveVirtualPlan(simPlanId);
     if (!plan) throw new AppError(`SIM plan not found: ${simPlanId}`, 404, "NOT_FOUND");
     return {
       simPlanId: plan.id,

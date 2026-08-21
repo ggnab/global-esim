@@ -5,6 +5,7 @@ import { ChevronDown, Pencil, PlusCircle, Star, Trash2 } from "lucide-react";
 import { useSimPlans } from "@/hooks/use-sim-plans";
 import { slugify, parseGb, splitList } from "@/services/sim-plan.service";
 import { toVnd } from "@/lib/format";
+import { getPageNumbers } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import {
   Badge,
@@ -15,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  SearchInput,
   Select,
   Spinner,
 } from "@/components/ui";
@@ -97,10 +99,33 @@ export default function SimPlansPage() {
   const [successMessage, setSuccessMessage] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [groupPage, setGroupPage] = useState(1);
+  const [groupSearch, setGroupSearch] = useState("");
 
   // "Bán chạy" bật theo cả quốc gia — gom gói theo nước để hiện một công tắc
   // duy nhất mỗi nhóm thay vì một nút cho từng gói lẻ.
   const countryGroups = useMemo(() => groupAllPlansByCountry(plans), [plans]);
+
+  // Tìm theo tên quốc gia hoặc theo id/tiêu đề một gói cụ thể — khớp gói lẻ
+  // thì vẫn hiện cả nhóm quốc gia chứa gói đó, không chỉ khớp đúng tên nước.
+  const filteredGroups = useMemo(() => {
+    const q = groupSearch.trim().toLowerCase();
+    if (!q) return countryGroups;
+    return countryGroups.filter(
+      (group) =>
+        group.country.toLowerCase().includes(q) ||
+        group.plans.some((p) => p.id.toLowerCase().includes(q) || p.title.toLowerCase().includes(q)),
+    );
+  }, [countryGroups, groupSearch]);
+
+  // API sim-plans chưa hỗ trợ page/limit nên phân trang ngay ở client, trên
+  // danh sách đã lọc — 10 nước/trang thay vì cuộn một khối dài.
+  // Kẹp về trang cuối nếu trang đang xem vượt quá tổng số trang mới (vd sau
+  // khi xoá hết gói của trang cuối cùng, hoặc đổi từ khoá tìm kiếm).
+  const GROUPS_PER_PAGE = 10;
+  const groupTotalPages = Math.max(1, Math.ceil(filteredGroups.length / GROUPS_PER_PAGE));
+  const currentGroupPage = Math.min(groupPage, groupTotalPages);
+  const pagedGroups = filteredGroups.slice((currentGroupPage - 1) * GROUPS_PER_PAGE, currentGroupPage * GROUPS_PER_PAGE);
 
   const updateField = <K extends keyof FormState>(field: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -455,9 +480,22 @@ export default function SimPlansPage() {
 
       <Card className="overflow-hidden">
         <CardHeader>
-          <div className="flex items-center gap-2.5">
-            <CardTitle>Danh mục hiện có ({plans.length} gói)</CardTitle>
-            {loading && <Spinner size={16} />}
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <CardTitle>Danh mục hiện có ({plans.length} gói)</CardTitle>
+              {loading && <Spinner size={16} />}
+            </div>
+            <div className="w-full sm:w-[260px]">
+              <SearchInput
+                placeholder="Tìm theo quốc gia hoặc tên gói…"
+                value={groupSearch}
+                onChange={(e) => {
+                  setGroupSearch(e.target.value);
+                  setGroupPage(1);
+                }}
+                aria-label="Tìm gói eSIM"
+              />
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -469,8 +507,11 @@ export default function SimPlansPage() {
           {!loading && plans.length === 0 && (
             <p className="py-6 text-center text-[13px] text-slate-mute">Chưa có gói eSIM nào. Hãy thêm gói đầu tiên ở trên.</p>
           )}
-          <div className="al-scroll max-h-[600px] space-y-3 overflow-y-auto">
-            {countryGroups.map((group) => {
+          {!loading && plans.length > 0 && filteredGroups.length === 0 && (
+            <p className="py-6 text-center text-[13px] text-slate-mute">Không tìm thấy quốc gia hoặc gói eSIM nào khớp với "{groupSearch}".</p>
+          )}
+          <div className="space-y-3">
+            {pagedGroups.map((group) => {
               const planIds = group.plans.map((p) => p.id);
               const toggling = togglingKey === group.key;
               return (
@@ -550,6 +591,36 @@ export default function SimPlansPage() {
               );
             })}
           </div>
+
+          {groupTotalPages > 1 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line-2 pt-4 text-[13px]">
+              <p className="al-tabular text-slate-mute">
+                Trang {currentGroupPage} / {groupTotalPages} ({filteredGroups.length} quốc gia)
+              </p>
+              <div className="flex items-center gap-1.5">
+                {getPageNumbers(currentGroupPage, groupTotalPages).map((p, i) =>
+                  p === "…" ? (
+                    <span key={`ellipsis-${i}`} className="px-1 text-slate-mute">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={p}
+                      type="button"
+                      aria-current={p === currentGroupPage ? "page" : undefined}
+                      onClick={() => setGroupPage(p)}
+                      className={cn(
+                        "al-tabular h-[30px] w-[30px] rounded-[9px] border border-line text-[12.5px] font-semibold transition-colors",
+                        p === currentGroupPage ? "border-ink bg-ink text-white" : "bg-surface text-slate-ink hover:bg-line-2",
+                      )}
+                    >
+                      {p}
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

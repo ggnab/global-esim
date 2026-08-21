@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut, Receipt, User as UserIcon, Wallet, Wifi } from "lucide-react";
+import { ChevronDown, LifeBuoy, LogOut, Receipt, User as UserIcon, Wallet, Wifi } from "lucide-react";
 import { Header } from "./header";
 import { Footer } from "./footer";
 import { useAvatar } from "@/contexts/avatar-context";
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { key: "payment-methods", label: "Nạp tiền", href: "/account/payment-methods", icon: Wallet },
   { key: "esims", label: "eSIM của tôi", href: "/account/esims", icon: Wifi },
   { key: "orders", label: "Đơn hàng", href: "/account/orders", icon: Receipt },
+  { key: "support", label: "Hỗ trợ", href: "/account/support", icon: LifeBuoy },
 ];
 
 export function AccountShell({ children, user, onLogout }: { children: ReactNode; user: User; onLogout: () => void }) {
