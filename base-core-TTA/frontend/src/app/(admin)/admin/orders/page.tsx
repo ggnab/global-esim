@@ -5,6 +5,7 @@ import { CheckCircle2, PackageSearch, XCircle } from "lucide-react";
 import { useAdminOrders } from "@/hooks/use-admin-orders";
 import { ordersApi } from "@/apis/orders.api";
 import { toVnd } from "@/lib/format";
+import { getPageNumbers } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import {
   Badge,
@@ -43,21 +44,6 @@ const STATUS_VARIANT: Record<OrderStatus, "warning" | "success" | "danger"> = {
 const PAYMENT_LABEL: Record<string, string> = { bank_transfer: "Chuyển khoản", cod: "COD (đã ngừng)" };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleString("vi-VN");
-
-/** Sinh danh sách nút trang, rút gọn bằng "…" khi có nhiều trang. */
-function getPageNumbers(current: number, total: number): (number | "…")[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  const keep = new Set([1, 2, total - 1, total, current - 1, current, current + 1]);
-  const sorted = [...keep].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
-  const out: (number | "…")[] = [];
-  let prev = 0;
-  for (const p of sorted) {
-    if (prev && p - prev > 1) out.push("…");
-    out.push(p);
-    prev = p;
-  }
-  return out;
-}
 
 /** Order không có tên/email khách — chỉ có userId, nên avatar + nhãn dựa trên đó. */
 function CustomerCell({ userId }: { userId: string }) {

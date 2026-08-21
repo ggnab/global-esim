@@ -1,4 +1,5 @@
 import { WORLD_COUNTRIES } from "@/data/world-countries";
+import { buildEuVirtualPlans } from "@/services/eu-virtual-plans";
 import type { SimPlan, SimPlanCountryGroup, SimPlanRegionFilter } from "@/types/sim-plan";
 
 const COMBINING_MARKS = new RegExp("[\\u0300-\\u036f]", "g");
@@ -92,7 +93,9 @@ export const groupPlansByCountry = (plans: SimPlan[]): SimPlanCountryGroup[] => 
  * nguyên như cũ.
  */
 export const buildFullCountryCatalog = (plans: SimPlan[]): SimPlanCountryGroup[] => {
-  const real = groupPlansByCountry(plans);
+  // Data hàng ngày/không giới hạn của Châu Âu không seed sẵn trong DB — ghép
+  // thêm gói ảo trước khi gom theo quốc gia (xem eu-virtual-plans.ts).
+  const real = groupPlansByCountry([...plans, ...buildEuVirtualPlans()]);
   const byCode = new Map(real.map((group) => [group.key, group]));
   const worldCodes = new Set(WORLD_COUNTRIES.map((c) => c.code));
 

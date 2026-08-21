@@ -3,7 +3,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Gauge, Home, LogOut, Menu, Package, Smartphone, Users, X } from "lucide-react";
+import {
+  ChevronDown,
+  Gauge,
+  Home,
+  LifeBuoy,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Package,
+  Smartphone,
+  User as UserIcon,
+  Users,
+  X,
+} from "lucide-react";
 import { Logo } from "./logo";
 import { AdminOrderPopover } from "./admin-order-popover";
 import { roleLabel } from "@/services/role.service";
@@ -20,6 +33,8 @@ const NAV_GROUPS = [
     items: [
       { key: "orders", label: "Đơn hàng", href: "/admin/orders", icon: Package },
       { key: "sim-plans", label: "Gói & giá", href: "/admin/sim-plans", icon: Smartphone },
+      { key: "support-requests", label: "Yêu cầu hỗ trợ", href: "/admin/support-requests", icon: LifeBuoy },
+      { key: "messages", label: "Tin nhắn", href: "/admin/messages", icon: MessageCircle },
     ],
   },
   {
@@ -151,13 +166,27 @@ export function AdminShell({ children, user, onLogout }: { children: ReactNode; 
                     <p className="text-[13px] font-semibold">{user.name}</p>
                     <p className="truncate text-[11.5px] text-slate-mute">{user.email}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    className="mt-1.5 flex w-full items-center gap-2.5 rounded-[10px] p-2.5 text-left text-[13px] font-semibold text-[#be123c] hover:bg-[#feecef]"
-                  >
-                    <LogOut className="h-3.5 w-3.5" /> Đăng xuất
-                  </button>
+                  <div className="mt-1.5 space-y-0.5 border-t border-line-2 pt-1.5">
+                    <Link
+                      href="/"
+                      className="flex items-center gap-2.5 rounded-[10px] p-2.5 text-[13px] font-semibold text-slate-ink hover:bg-line-2 hover:text-ink"
+                    >
+                      <Home className="h-3.5 w-3.5" /> Về trang chủ
+                    </Link>
+                    <Link
+                      href="/account/profile"
+                      className="flex items-center gap-2.5 rounded-[10px] p-2.5 text-[13px] font-semibold text-slate-ink hover:bg-line-2 hover:text-ink"
+                    >
+                      <UserIcon className="h-3.5 w-3.5" /> Hồ sơ
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="flex w-full items-center gap-2.5 rounded-[10px] p-2.5 text-left text-[13px] font-semibold text-[#be123c] hover:bg-[#feecef]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Đăng xuất
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -168,19 +197,6 @@ export function AdminShell({ children, user, onLogout }: { children: ReactNode; 
           {children}
         </main>
       </div>
-
-      {/* Cùng cơ chế với nút giỏ hàng bên trang bán: fixed ở góc dưới phải nên
-          không bị cuộn mất, cộng env(safe-area-inset-bottom) để trên iPhone
-          dùng cử chỉ nó không nằm dưới thanh home.
-          Là <Link> chứ không phải <button>: đây là điều hướng, cần mở được ở
-          tab mới và hiện địa chỉ khi rê chuột. */}
-      <Link
-        href="/"
-        aria-label="Về trang chủ cửa hàng"
-        className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-40 grid h-[54px] w-[54px] place-items-center rounded-full bg-[linear-gradient(120deg,var(--color-brand),var(--color-brand-2)_60%,var(--color-aqua))] text-white shadow-brand transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand active:scale-95 sm:bottom-7 sm:right-7"
-      >
-        <Home className="h-[21px] w-[21px]" aria-hidden="true" />
-      </Link>
     </div>
   );
 }

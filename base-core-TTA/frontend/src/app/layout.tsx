@@ -5,6 +5,7 @@ import { AvatarProvider } from "@/contexts/avatar-context";
 import { CartProvider } from "@/contexts/cart-context";
 import { WalletProvider } from "@/contexts/wallet-context";
 import { CartDrawer } from "@/components/features/cart-drawer";
+import { ContactFab } from "@/components/features/contact-fab";
 
 export const metadata: Metadata = { title: "AirLink eSIM", description: "Mua và quản lý eSIM du lịch" };
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <WalletProvider>
                 {children}
                 <CartDrawer />
+                <ContactFab />
               </WalletProvider>
             </CartProvider>
           </AvatarProvider>

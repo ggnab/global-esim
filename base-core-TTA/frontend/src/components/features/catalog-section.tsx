@@ -4,7 +4,6 @@ import { Globe } from "lucide-react";
 import { HeroSection } from "@/components/features/hero-section";
 import { HowItWorksSection } from "@/components/features/how-it-works-section";
 import { FaqSection } from "@/components/features/faq-section";
-import { ContactFab } from "@/components/features/contact-fab";
 import { CountryTile } from "@/components/features/country-tile";
 import { useCatalogPlans } from "@/hooks/use-catalog-plans";
 import { Button, Card, Eyebrow, SearchInput } from "@/components/ui";
@@ -100,8 +99,6 @@ export function CatalogSection({ initialPlans }: { initialPlans: SimPlan[] }) {
             )}
           </div>
         </div>
-
-        <ContactFab />
       </section>
 
       {/* C. Section "Đơn giản 3 bước" */}
